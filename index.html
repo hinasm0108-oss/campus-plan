@@ -1,0 +1,2791 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>キャンパスプラン - 可愛い予定＆時間割・単位管理</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Zen Maru Gothic & Noto Sans JP & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Zen Maru Gothic"', '"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            mono: ['"Inter"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+    @keyframes floatIdle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes happyJump {
+      0% { transform: translateY(0) scale(1, 1); }
+      20% { transform: translateY(4px) scale(1.12, 0.88); }
+      45% { transform: translateY(-22px) scale(0.92, 1.08); }
+      65% { transform: translateY(0) scale(1.06, 0.94); }
+      80% { transform: translateY(-10px) scale(0.97, 1.03); }
+      100% { transform: translateY(0) scale(1, 1); }
+    }
+    @keyframes gentleNod {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-6deg); }
+      75% { transform: rotate(6deg); }
+    }
+    @keyframes heartFloat {
+      0% { opacity: 0; transform: translateY(0) scale(0.5); }
+      30% { opacity: 1; transform: translateY(-12px) scale(1.1); }
+      100% { opacity: 0; transform: translateY(-35px) scale(0.9); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .mascot-idle { animation: floatIdle 3s ease-in-out infinite; }
+    .mascot-jump { animation: happyJump 0.75s cubic-bezier(0.28, 0.84, 0.42, 1); }
+    .mascot-nod { animation: gentleNod 0.55s ease-in-out 2; }
+    .heart-particle { animation: heartFloat 1.2s ease-out forwards; }
+    .animate-pop-in { animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-rose-50/80 via-purple-50/50 to-sky-50/80 text-slate-800 antialiased min-h-screen flex flex-col selection:bg-pink-200 selection:text-pink-900">
+
+  <!-- ========================================== -->
+  <!-- ヘッダー & マスコット「もちうさ」応援エリア -->
+  <!-- ========================================== -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-pink-100 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <!-- アプリロゴ -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-pink-400 via-purple-400 to-indigo-400 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-black text-base sm:text-xl tracking-tight bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent leading-none">
+            キャンパスプラン
+          </h1>
+          <p class="text-[10px] sm:text-[11px] text-slate-400 font-bold mt-1 hidden sm:block">24時間予定・時間割・単位＆空き時間ナビ</p>
+        </div>
+      </div>
+
+      <!-- PC用ナビゲーションタブ（3メインタブ） -->
+      <nav class="hidden lg:flex items-center bg-slate-100/90 p-1 rounded-2xl border border-slate-200/60">
+        <button onclick="switchTab('schedule')" data-tab="schedule" class="nav-btn flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-pink-600 shadow-2xs">
+          <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          <span>カレンダー＆24hタイムライン</span>
+        </button>
+        <button onclick="switchTab('timetable')" data-tab="timetable" class="nav-btn flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+          <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+          <span>週間時間割＆単位・学期設定</span>
+        </button>
+        <button onclick="switchTab('freetime')" data-tab="freetime" class="nav-btn flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+          <i data-lucide="clock-4" class="w-4 h-4"></i>
+          <span>空き時間チェッカー</span>
+        </button>
+      </nav>
+
+      <!-- 右上アクションボタン群 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openCategoryModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200/80 active:scale-95 transition-all" title="カテゴリー管理">
+          <i data-lucide="palette" class="w-4 h-4 text-pink-500"></i>
+          <span class="hidden sm:inline">カテゴリー管理</span>
+        </button>
+        <button onclick="openItemModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 active:scale-95 transition-all shadow-sm shadow-pink-500/20">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>予定・課題を追加</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- マスコット「もちうさ」常設応援バー -->
+    <div class="bg-gradient-to-r from-pink-50/95 via-purple-50/95 to-indigo-50/95 border-t border-pink-100/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <!-- 可愛いオリジナルSVGキャラクター（もちうさ） -->
+          <div id="mascot-wrapper" onclick="triggerMascotPraise('manual')" class="relative w-11 h-11 sm:w-12 sm:h-12 shrink-0 cursor-pointer select-none" title="タップして応援してもらう！">
+            <div id="mascot-hearts" class="absolute -top-3 left-1/2 -translate-x-1/2 pointer-events-none"></div>
+            <svg id="mascot-svg" viewBox="0 0 100 100" class="w-full h-full mascot-idle drop-shadow-2xs">
+              <!-- 耳 -->
+              <ellipse cx="35" cy="24" rx="9" ry="22" transform="rotate(-10 35 24)" fill="#ffffff" stroke="#f472b6" stroke-width="3.5"/>
+              <ellipse cx="35" cy="24" rx="4.5" ry="14" transform="rotate(-10 35 24)" fill="#fbcfe8"/>
+              <ellipse cx="65" cy="24" rx="9" ry="22" transform="rotate(10 65 24)" fill="#ffffff" stroke="#f472b6" stroke-width="3.5"/>
+              <ellipse cx="65" cy="24" rx="4.5" ry="14" transform="rotate(10 65 24)" fill="#fbcfe8"/>
+              <!-- 顔・体 -->
+              <ellipse cx="50" cy="64" rx="34" ry="29" fill="#ffffff" stroke="#f472b6" stroke-width="3.5"/>
+              <!-- ほっぺ -->
+              <ellipse cx="29" cy="67" rx="6" ry="3.5" fill="#fda4af" opacity="0.85"/>
+              <ellipse cx="71" cy="67" rx="6" ry="3.5" fill="#fda4af" opacity="0.85"/>
+              <!-- 通常時の目 -->
+              <g id="mascot-eyes-normal">
+                <circle cx="38" cy="58" r="3.8" fill="#334155"/>
+                <circle cx="39.2" cy="56.8" r="1.3" fill="#ffffff"/>
+                <circle cx="62" cy="58" r="3.8" fill="#334155"/>
+                <circle cx="63.2" cy="56.8" r="1.3" fill="#ffffff"/>
+              </g>
+              <!-- 達成時のキラキラ笑顔目 -->
+              <g id="mascot-eyes-happy" class="hidden">
+                <path d="M 32 59 Q 38 51 44 59" fill="none" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M 56 59 Q 62 51 68 59" fill="none" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>
+              </g>
+              <!-- 口 -->
+              <path id="mascot-mouth" d="M 45 65 Q 50 70 55 65" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+              <!-- 手 -->
+              <ellipse cx="26" cy="76" rx="6" ry="4.5" fill="#ffffff" stroke="#f472b6" stroke-width="2.5"/>
+              <ellipse cx="74" cy="76" rx="6" ry="4.5" fill="#ffffff" stroke="#f472b6" stroke-width="2.5"/>
+            </svg>
+          </div>
+
+          <!-- 吹き出しメッセージ -->
+          <div class="relative bg-white px-3.5 py-2 rounded-2xl border border-pink-200/80 shadow-2xs flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+              <span class="text-[11px] font-black text-pink-500">もちうさ</span>
+              <span id="mascot-level-badge" class="px-2 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                Lv.1 🌟 スタンプ 0個
+              </span>
+            </div>
+            <p id="mascot-message" class="text-xs sm:text-sm font-bold text-slate-700 truncate sm:whitespace-normal">
+              今日もいっしょにがんばろうっぴ！タスクを達成したら全力で褒めるよ〜♪
+            </p>
+          </div>
+        </div>
+
+        <!-- ごほうびスタンプ帳ボタン -->
+        <button onclick="openStampModal()" class="shrink-0 flex flex-col items-center justify-center px-3 py-1.5 rounded-xl bg-white border border-amber-200 hover:bg-amber-50 transition-colors text-amber-600 shadow-2xs">
+          <span class="text-sm leading-none">🌟</span>
+          <span class="text-[10px] font-bold mt-0.5">スタンプ帳</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- メインコンテンツ領域 -->
+  <!-- ========================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 pb-24 lg:pb-10">
+
+    <!-- ========================================== -->
+    <!-- タブ1: カレンダー＆24時間タイムラインビュー -->
+    <!-- ========================================== -->
+    <section id="tab-schedule" class="space-y-4">
+      <!-- カテゴリーフィルターバー -->
+      <div class="bg-white/90 p-2 rounded-2xl border border-slate-200/70 shadow-2xs flex items-center gap-2 overflow-x-auto no-scrollbar" id="category-filter-bar">
+        <!-- JS生成 -->
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- 左側：月間カレンダー (5カラム) -->
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/70 shadow-xs overflow-hidden">
+          <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <h2 id="calendar-month-title" class="text-base sm:text-lg font-black text-slate-800">2026年 12月</h2>
+              <button onclick="goToToday()" class="px-2.5 py-1 text-xs font-bold rounded-xl bg-pink-50 text-pink-600 hover:bg-pink-100 transition-colors">
+                今日
+              </button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="changeMonth(-1)" class="p-1.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors" aria-label="前月">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+              </button>
+              <button onclick="changeMonth(1)" class="p-1.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors" aria-label="翌月">
+                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- 曜日ヘッダー -->
+          <div class="grid grid-cols-7 border-b border-slate-100 bg-slate-50/80 text-center py-2 text-xs font-bold">
+            <div class="text-rose-500">日</div>
+            <div class="text-slate-500">月</div>
+            <div class="text-slate-500">火</div>
+            <div class="text-slate-500">水</div>
+            <div class="text-slate-500">木</div>
+            <div class="text-slate-500">金</div>
+            <div class="text-blue-500">土</div>
+          </div>
+
+          <!-- 日付グリッド -->
+          <div id="calendar-grid" class="grid grid-cols-7 divide-x divide-y divide-slate-100">
+            <!-- JS生成 -->
+          </div>
+
+          <!-- カレンダー凡例 -->
+          <div class="px-4 py-2.5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center gap-3 text-[10px] font-bold text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-pink-500"></span>予定・タスク</span>
+            <span class="flex items-center gap-1"><span class="px-1 rounded bg-rose-100 text-rose-700">⏰</span>提出期限</span>
+            <span class="flex items-center gap-1"><span class="px-1 rounded bg-amber-100 text-amber-800">振替</span>イレギュラー日程</span>
+          </div>
+        </div>
+
+        <!-- 右側：選択日の24時間タイムライン (7カラム) -->
+        <div id="timeline-panel" class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/70 shadow-xs overflow-hidden flex flex-col">
+          <!-- ヘッダー -->
+          <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-pink-50/60 via-purple-50/50 to-indigo-50/60">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="selected-date-badge" class="text-[11px] font-black text-pink-600">TODAY</span>
+                <span id="selected-term-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700">後期授業期間</span>
+                <span id="selected-irregular-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold"></span>
+              </div>
+              <h3 id="selected-date-title" class="text-base sm:text-lg font-black text-slate-800 mt-0.5">2026年12月7日 (月)</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="scrollToMorning()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50" title="8:00の位置へスクロール">
+                朝8時に移動
+              </button>
+              <button onclick="openItemModal(null, state.selectedDate)" class="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-pink-500 hover:bg-pink-600 active:scale-95 transition-all shadow-2xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>予定追加</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 終日タスク・課題一覧バー（チェックボックス付き） -->
+          <div id="all-day-tasks-container" class="border-b border-slate-100 bg-slate-50/60 px-4 py-2.5">
+            <!-- JS生成 -->
+          </div>
+
+          <!-- 24時間タイムラインスクロール領域 (0:00 〜 24:00) -->
+          <div id="timeline-scroll-container" class="relative overflow-y-auto max-h-[600px] select-none bg-white">
+            <div id="timeline-canvas" class="relative w-full" style="height: 1344px;">
+              <!-- 1時間 = 56px × 24時間 = 1344px。JSで目盛り・授業・重複分割予定・提出期限を描画 -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- タブ2: 週間時間割＆単位・学期設定 -->
+    <!-- ========================================== -->
+    <section id="tab-timetable" class="hidden space-y-6">
+
+      <!-- 1. 単位計算ダッシュボード（常設サマリー） -->
+      <div class="bg-white rounded-3xl border border-indigo-100 shadow-xs p-5 sm:p-6 space-y-4 bg-gradient-to-br from-white via-indigo-50/20 to-purple-50/30">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
+              <i data-lucide="award" class="w-5 h-5 text-indigo-500"></i>
+              <span>単位計算ダッシュボード</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">時間割に登録した授業の開講期・単位区分ごとに自動集計します（通年授業は前後期それぞれに加算）</p>
+          </div>
+          <button onclick="openCreditCatModal()" class="text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            <span>単位区分を追加・編集</span>
+          </button>
+        </div>
+
+        <!-- 前期・後期・年間合計カード -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-indigo-50/80 border border-indigo-100 text-center">
+            <div class="text-[11px] font-bold text-indigo-600">🌸 前期合計</div>
+            <div class="text-xl sm:text-2xl font-black text-slate-800 mt-1">
+              <span id="credit-spring-total">0</span><span class="text-xs font-bold text-slate-500 ml-1">単位</span>
+            </div>
+          </div>
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-purple-50/80 border border-purple-100 text-center">
+            <div class="text-[11px] font-bold text-purple-600">🍁 後期合計</div>
+            <div class="text-xl sm:text-2xl font-black text-slate-800 mt-1">
+              <span id="credit-fall-total">0</span><span class="text-xs font-bold text-slate-500 ml-1">単位</span>
+            </div>
+          </div>
+          <div class="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-pink-500 to-purple-600 text-white text-center shadow-xs">
+            <div class="text-[11px] font-bold opacity-90">✨ 年間合計</div>
+            <div class="text-xl sm:text-2xl font-black mt-1">
+              <span id="credit-year-total">0</span><span class="text-xs font-bold opacity-90 ml-1">単位</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 単位区分ごとの内訳（プログレスバー付き） -->
+        <div id="credit-category-breakdown" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+          <!-- JS生成 -->
+        </div>
+      </div>
+
+      <!-- 2. 週間時間割グリッド（6限表示ON/OFFスイッチ付き） -->
+      <div class="bg-white rounded-3xl border border-slate-200/70 shadow-xs overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="timetable-grid-title" class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
+              <i data-lucide="book-open" class="w-5 h-5 text-purple-500"></i>
+              <span>週間時間割（月〜土 × 1〜6限）</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">コマをタップして講義・単位数・開講期を登録、左側の時限列をタップして時刻を変更できます</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- 6限表示ON/OFFトグルスイッチ -->
+            <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200/80 select-none">
+              <input type="checkbox" id="toggle-period-6" onchange="togglePeriod6(this.checked)" class="sr-only peer" checked>
+              <div class="relative w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
+              <span class="text-xs font-bold text-slate-700">6限を表示する</span>
+            </label>
+
+            <button onclick="openPeriodTimeModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 transition-colors">
+              <i data-lucide="clock" class="w-4 h-4"></i>
+              <span>時限の時間を設定</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[700px] border-collapse text-center">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200/70 text-xs font-bold text-slate-600">
+                <th class="py-3 px-2 w-24 border-r border-slate-100">時限 / 時間</th>
+                <th class="py-3 px-2 w-1/6 border-r border-slate-100">月</th>
+                <th class="py-3 px-2 w-1/6 border-r border-slate-100">火</th>
+                <th class="py-3 px-2 w-1/6 border-r border-slate-100">水</th>
+                <th class="py-3 px-2 w-1/6 border-r border-slate-100">木</th>
+                <th class="py-3 px-2 w-1/6 border-r border-slate-100">金</th>
+                <th class="py-3 px-2 w-1/6 text-blue-600">土</th>
+              </tr>
+            </thead>
+            <tbody id="timetable-tbody" class="divide-y divide-slate-100">
+              <!-- JS生成 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. 前期・後期の学期期間設定 -->
+      <div class="bg-white rounded-3xl border border-slate-200/70 shadow-xs p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
+            <i data-lucide="calendar-range" class="w-5 h-5 text-indigo-500"></i>
+            <span>前期・後期の授業期間設定</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">設定した期間に応じて、24時間タイムラインや空き時間に「前期の授業」「後期の授業」が自動表示されます（長期休暇中は自動オフ）</p>
+        </div>
+
+        <form onsubmit="handleTermDatesSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100 space-y-2.5">
+            <div class="text-xs font-black text-indigo-700 flex items-center gap-1.5">
+              <span>🌸 前期（春学期）の期間</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 items-center">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-1">開始日</label>
+                <input type="date" id="term-spring-start" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-mono">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-1">終了日</label>
+                <input type="date" id="term-spring-end" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-mono">
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-purple-50/50 border border-purple-100 space-y-2.5">
+            <div class="text-xs font-black text-purple-700 flex items-center gap-1.5">
+              <span>🍁 後期（秋学期）の期間</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 items-center">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-1">開始日</label>
+                <input type="date" id="term-fall-start" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-mono">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-1">終了日</label>
+                <input type="date" id="term-fall-end" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-mono">
+              </div>
+            </div>
+          </div>
+
+          <div class="md:col-span-2 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all shadow-2xs">
+              学期期間を保存する
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 4. イレギュラー日程（振替授業・休講設定） -->
+      <div class="bg-white rounded-3xl border border-slate-200/70 shadow-xs p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
+            <i data-lucide="calendar-sync" class="w-5 h-5 text-amber-500"></i>
+            <span>イレギュラー日程（振替授業・臨時休講設定）</span>
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">祝日の「月曜授業実施」や「全休（休講・祝日）」を登録すると、学期期間に関わらず最優先で24時間タイムラインと空き時間に反映されます</p>
+        </div>
+
+        <form onsubmit="handleIrregularSubmit(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-amber-50/60 p-4 rounded-2xl border border-amber-200/60">
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">対象の日付</label>
+            <input type="date" id="irregular-date" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm">
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">適用する時間割</label>
+            <select id="irregular-type" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700">
+              <option value="1">月曜授業として実施</option>
+              <option value="2">火曜授業として実施</option>
+              <option value="3">水曜授業として実施</option>
+              <option value="4">木曜授業として実施</option>
+              <option value="5">金曜授業として実施</option>
+              <option value="6">土曜授業として実施</option>
+              <option value="0">全休（休講・祝日など）</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">メモ（任意）</label>
+            <input type="text" id="irregular-memo" placeholder="例：祝日授業日、学園祭" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm">
+          </div>
+          <div class="sm:col-span-2 flex items-end">
+            <button type="submit" class="w-full py-2 px-3 rounded-xl text-sm font-bold text-white bg-amber-500 hover:bg-amber-600 active:scale-95 transition-all shadow-2xs">
+              追加する
+            </button>
+          </div>
+        </form>
+
+        <div id="irregular-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- JS生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- タブ3: 空き時間チェッカー -->
+    <!-- ========================================== -->
+    <section id="tab-freetime" class="hidden max-w-5xl mx-auto space-y-5">
+      <div class="bg-white rounded-3xl border border-slate-200/70 shadow-xs p-5 sm:p-6 space-y-5">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5 text-emerald-500"></i>
+            <span>空き時間自動チェッカー（サークル日程調整用）</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            時間割（前期・後期判定＋6限設定＋振替授業反映済み）と登録済みの予定を自動で差し引き、空いている時間帯を抽出します。LINEやDiscordにそのままコピペできます！
+          </p>
+        </div>
+
+        <!-- 検索条件設定 -->
+        <div class="bg-emerald-50/60 border border-emerald-200/70 rounded-2xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-emerald-800">クイック期間：</span>
+            <button type="button" onclick="setFreeTimePreset('thisWeek')" class="px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-bold text-emerald-700 hover:bg-emerald-100">
+              今日から7日間
+            </button>
+            <button type="button" onclick="setFreeTimePreset('nextWeek')" class="px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-bold text-emerald-700 hover:bg-emerald-100">
+              来週（月〜日）
+            </button>
+            <button type="button" onclick="setFreeTimePreset('twoWeeks')" class="px-3 py-1.5 rounded-xl bg-white border border-emerald-200 text-xs font-bold text-emerald-700 hover:bg-emerald-100">
+              今日から14日間
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">開始日</label>
+              <input type="date" id="ft-start-date" onchange="calculateFreeTime()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">終了日</label>
+              <input type="date" id="ft-end-date" onchange="calculateFreeTime()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">対象時間（開始）</label>
+              <input type="time" id="ft-day-start" value="09:00" onchange="calculateFreeTime()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">対象時間（終了）</label>
+              <input type="time" id="ft-day-end" value="21:00" onchange="calculateFreeTime()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">最低空き時間</label>
+              <select id="ft-min-duration" onchange="calculateFreeTime()" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700">
+                <option value="30">30分以上</option>
+                <option value="60" selected>1時間以上</option>
+                <option value="90">1時間30分以上</option>
+                <option value="120">2時間以上</option>
+                <option value="180">3時間以上</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="button" onclick="calculateFreeTime(); showToast('最新の予定と時間割から空き時間を再計算しました');" class="px-4 py-2 rounded-xl text-xs font-bold text-emerald-800 bg-white border border-emerald-300 hover:bg-emerald-100 transition-colors flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>空き時間を再計算</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-7 space-y-2.5">
+            <h3 class="text-sm font-black text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="list-checks" class="w-4 h-4 text-emerald-500"></i>
+              <span>日別の空き時間リスト</span>
+            </h3>
+            <div id="ft-results-list" class="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+              <!-- JS生成 -->
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200/80 p-4 space-y-3">
+            <span class="text-xs font-black text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i>
+              <span>LINE・Discord共有用テキスト</span>
+            </span>
+            <textarea id="ft-copy-textarea" rows="11" readonly class="w-full p-3 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-mono text-slate-700 focus:outline-none resize-none leading-relaxed"></textarea>
+            <button onclick="copyFreeTimeText()" class="w-full py-3 px-4 rounded-xl text-sm font-bold text-white bg-emerald-500 hover:bg-emerald-600 active:scale-95 transition-all shadow-sm flex items-center justify-center gap-2">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              <span>LINE・Discord用テキストでコピー</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- スマホ・タブレット用 下部ナビゲーションバー -->
+  <!-- ========================================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/80 grid grid-cols-3 py-1.5 px-1">
+    <button onclick="switchTab('schedule')" data-tab="schedule" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-pink-600">
+      <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold mt-0.5">24hタイムライン</span>
+    </button>
+    <button onclick="switchTab('timetable')" data-tab="timetable" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-slate-500">
+      <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold mt-0.5">時間割・単位</span>
+    </button>
+    <button onclick="switchTab('freetime')" data-tab="freetime" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-slate-500">
+      <i data-lucide="clock-4" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold mt-0.5">空き時間チェッカー</span>
+    </button>
+  </nav>
+
+  <!-- ========================================== -->
+  <!-- モーダル1: 予定・提出期限・タスク登録＆編集 -->
+  <!-- ========================================== -->
+  <div id="item-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-100 overflow-hidden animate-pop-in" onclick="event.stopPropagation()">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-pink-50/70 to-purple-50/70">
+        <h3 id="item-modal-title" class="text-base sm:text-lg font-black text-slate-800">予定・課題を追加</h3>
+        <button onclick="closeItemModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleItemSubmit(event)" class="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="item-id">
+
+        <!-- 種別選択（3種類） -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">種類を選択</label>
+          <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-2xl">
+            <label class="cursor-pointer">
+              <input type="radio" name="item-type" value="event" checked onchange="toggleItemTypeFields()" class="peer sr-only">
+              <div class="py-2 px-1 text-center rounded-xl text-[11px] font-bold text-slate-600 peer-checked:bg-white peer-checked:text-pink-600 peer-checked:shadow-2xs transition-all">
+                📅 時間指定の予定<br><span class="text-[9px] font-normal opacity-80">(開始〜終了)</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="item-type" value="deadline" onchange="toggleItemTypeFields()" class="peer sr-only">
+              <div class="py-2 px-1 text-center rounded-xl text-[11px] font-bold text-slate-600 peer-checked:bg-white peer-checked:text-rose-600 peer-checked:shadow-2xs transition-all">
+                ⏰ 課題・提出期限<br><span class="text-[9px] font-normal opacity-80">(締切時刻)</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="item-type" value="task" onchange="toggleItemTypeFields()" class="peer sr-only">
+              <div class="py-2 px-1 text-center rounded-xl text-[11px] font-bold text-slate-600 peer-checked:bg-white peer-checked:text-purple-600 peer-checked:shadow-2xs transition-all">
+                ☑ 終日タスク<br><span class="text-[9px] font-normal opacity-80">(ToDoリスト)</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- タイトル -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">タイトル <span class="text-rose-500">*</span></label>
+          <input type="text" id="item-title" required placeholder="例：サークル練習、経済学レポート提出" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+        </div>
+
+        <!-- カテゴリー選択 -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-slate-700">カテゴリー</label>
+            <button type="button" onclick="closeItemModal(); openCategoryModal();" class="text-[11px] font-bold text-pink-600 hover:underline">
+              + カテゴリー作成・編集
+            </button>
+          </div>
+          <div id="item-category-selector" class="grid grid-cols-2 gap-2 max-h-28 overflow-y-auto p-0.5">
+            <!-- JS生成 -->
+          </div>
+        </div>
+
+        <!-- 日付 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">日付 <span class="text-rose-500">*</span></label>
+          <input type="date" id="item-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+        </div>
+
+        <!-- 時間入力（予定用：開始・終了） -->
+        <div id="field-event-times" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">開始時間 <span class="text-rose-500">*</span></label>
+            <input type="time" id="item-start-time" value="13:00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">終了時間 <span class="text-rose-500">*</span></label>
+            <input type="time" id="item-end-time" value="15:00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+          </div>
+        </div>
+
+        <!-- 時間入力（提出期限用：締切時刻） -->
+        <div id="field-deadline-time" class="hidden">
+          <label class="block text-xs font-bold text-rose-600 mb-1">提出期限の時刻 <span class="text-rose-500">*</span></label>
+          <input type="time" id="item-deadline-time-input" value="17:00" class="w-full px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50/40 text-sm font-bold text-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-400">
+          <p class="text-[11px] text-slate-500 mt-1">※24時間タイムラインの指定時刻の場所に目立つ締切ラインが表示されます</p>
+        </div>
+
+        <!-- メモ -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">メモ（任意）</label>
+          <textarea id="item-notes" rows="2" placeholder="場所や提出方法など..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 resize-none"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="btn-delete-item" onclick="deleteCurrentItem()" class="hidden px-4 py-2.5 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100">
+            削除する
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeItemModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
+              キャンセル
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-pink-500 to-purple-500 hover:opacity-95 shadow-xs">
+              保存する
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル2: 時間割コマ編集モーダル（単位数・単位区分・開講期対応） -->
+  <!-- ========================================== -->
+  <div id="class-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-100 overflow-hidden animate-pop-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-purple-50/70">
+        <h3 id="class-modal-title" class="text-base font-black text-slate-800">月曜 1限の授業</h3>
+        <button onclick="closeClassModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleClassSubmit(event)" class="p-5 space-y-3.5 max-h-[84vh] overflow-y-auto">
+        <input type="hidden" id="class-day">
+        <input type="hidden" id="class-period">
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">講義名 <span class="text-rose-500">*</span></label>
+          <input type="text" id="class-name" required placeholder="例：経済学入門、英語コミュニケーション" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400">
+        </div>
+
+        <!-- 開講期・単位数 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">開講期</label>
+            <select id="class-term" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-purple-400">
+              <option value="both">通年（前期・後期）</option>
+              <option value="spring">前期のみ</option>
+              <option value="fall">後期のみ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">単位数</label>
+            <div class="flex items-center gap-1.5">
+              <input type="number" id="class-credits" value="2" min="0" max="20" step="0.5" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-400">
+              <span class="text-xs font-bold text-slate-500 shrink-0">単位</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 単位区分（必修・選択必修・自由など） -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-slate-700">単位区分</label>
+            <button type="button" onclick="closeClassModal(); openCreditCatModal();" class="text-[11px] font-bold text-indigo-600 hover:underline">
+              + 区分を追加・編集
+            </button>
+          </div>
+          <select id="class-credit-cat" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-purple-400">
+            <!-- JS生成 -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">教室・教員メモ（任意）</label>
+          <input type="text" id="class-room" placeholder="例：3号館 201教室 / 田中教授" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">コマのカラー</label>
+          <div id="class-color-swatches" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="btn-delete-class" onclick="deleteCurrentClass()" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100">
+            コマを空にする
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeClassModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
+              閉じる
+            </button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700">
+              登録する
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル3: 時限の時間帯設定モーダル -->
+  <!-- ========================================== -->
+  <div id="period-time-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-100 overflow-hidden animate-pop-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-black text-slate-800">各時限の開始・終了時刻設定</h3>
+        <button onclick="closePeriodTimeModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="handlePeriodTimeSubmit(event)" class="p-5 space-y-3 max-h-[75vh] overflow-y-auto">
+        <p class="text-xs text-slate-500">大学のチャイム時間に合わせて設定すると、24時間タイムラインと空き時間計算に自動反映されます。</p>
+        <div id="period-time-inputs" class="space-y-2.5"></div>
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closePeriodTimeModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">キャンセル</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700">時間を保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル4: ごほうびスタンプ帳モーダル -->
+  <!-- ========================================== -->
+  <div id="stamp-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl border border-amber-100 overflow-hidden animate-pop-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-amber-100 flex items-center justify-between bg-gradient-to-r from-amber-50 to-pink-50">
+        <h3 class="text-base font-black text-slate-800 flex items-center gap-1.5">
+          <span>🌟</span>
+          <span>もちうさごほうびスタンプ帳</span>
+        </h3>
+        <button onclick="closeStampModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-center">
+        <div class="bg-amber-50/70 rounded-2xl p-3 border border-amber-200/60">
+          <p class="text-xs font-bold text-amber-800">これまでのタスク・課題達成実績</p>
+          <p id="stamp-total-count" class="text-2xl font-black text-pink-600 mt-0.5">0 個</p>
+          <p id="stamp-next-level-text" class="text-[11px] text-slate-500 mt-0.5">あと5個でレベルアップ！</p>
+        </div>
+        <div id="stamp-grid" class="grid grid-cols-5 gap-2 p-2.5 bg-slate-50 rounded-2xl border border-slate-100"></div>
+        <div class="bg-pink-50/70 rounded-xl p-2.5 text-[11px] font-bold text-pink-700">
+          💡 1つのタスク・課題につき初回達成時に1スタンプ獲得！<br>チェックを付け直しても二重カウントされないフェア設計だよ♪
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル5: カテゴリー管理モーダル（プリセット10色＋ピッカー） -->
+  <!-- ========================================== -->
+  <div id="category-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-100 overflow-hidden animate-pop-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-pink-50/60">
+        <h3 class="text-base font-black text-slate-800 flex items-center gap-1.5">
+          <i data-lucide="palette" class="w-4 h-4 text-pink-500"></i>
+          <span>予定・タスクのカテゴリー管理</span>
+        </h3>
+        <button onclick="closeCategoryModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <form onsubmit="handleCategorySubmit(event)" class="bg-pink-50/40 p-4 rounded-2xl border border-pink-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="cat-form-title" class="text-xs font-black text-pink-600">新しいカテゴリーを作成</span>
+            <button type="button" id="btn-cancel-cat-edit" onclick="resetCategoryForm()" class="hidden text-xs font-bold text-slate-500 underline">
+              新規作成に戻る
+            </button>
+          </div>
+          <input type="hidden" id="cat-edit-id">
+          <div>
+            <input type="text" id="cat-name" required maxlength="15" placeholder="カテゴリー名（例：推し活、就活、ゼミ）" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+          </div>
+          <div class="space-y-1.5">
+            <span class="block text-[11px] font-bold text-slate-500">カラー選択（プリセット10色＋カスタム）</span>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap" id="cat-color-swatches"></div>
+              <div class="flex items-center gap-1.5">
+                <input type="color" id="cat-custom-color" value="#ec4899" onchange="selectCatColor(this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                <span id="cat-color-hex" class="text-[11px] font-mono text-slate-500">#ec4899</span>
+              </div>
+            </div>
+          </div>
+          <button type="submit" id="btn-cat-submit" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-pink-500 hover:bg-pink-600 transition-colors">
+            カテゴリーを追加する
+          </button>
+        </form>
+
+        <div id="modal-category-list" class="space-y-2">
+          <!-- JS生成 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- モーダル6: 単位区分カテゴリー管理モーダル -->
+  <!-- ========================================== -->
+  <div id="credit-cat-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-100 overflow-hidden animate-pop-in" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-indigo-50/60">
+        <h3 class="text-base font-black text-slate-800 flex items-center gap-1.5">
+          <i data-lucide="graduation-cap" class="w-4 h-4 text-indigo-500"></i>
+          <span>単位区分（科目カテゴリー）管理</span>
+        </h3>
+        <button onclick="closeCreditCatModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <form onsubmit="handleCreditCatSubmit(event)" class="bg-indigo-50/40 p-4 rounded-2xl border border-indigo-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="ccat-form-title" class="text-xs font-black text-indigo-600">新しい単位区分を作成</span>
+            <button type="button" id="btn-cancel-ccat-edit" onclick="resetCreditCatForm()" class="hidden text-xs font-bold text-slate-500 underline">
+              新規作成に戻る
+            </button>
+          </div>
+          <input type="hidden" id="ccat-edit-id">
+          <div class="grid grid-cols-12 gap-2">
+            <div class="col-span-8">
+              <input type="text" id="ccat-name" required maxlength="15" placeholder="区分名（例：専門必修、教養）" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            </div>
+            <div class="col-span-4">
+              <input type="number" id="ccat-target" min="0" max="200" step="1" placeholder="目標単位(任意)" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400" title="目標単位数（任意）">
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 flex-wrap" id="ccat-color-swatches"></div>
+            <div class="flex items-center gap-1.5">
+              <input type="color" id="ccat-custom-color" value="#6366f1" onchange="selectCreditCatColor(this.value)" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+              <span id="ccat-color-hex" class="text-[11px] font-mono text-slate-500">#6366f1</span>
+            </div>
+          </div>
+          <button type="submit" id="btn-ccat-submit" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors">
+            単位区分を追加する
+          </button>
+        </form>
+
+        <div id="modal-credit-cat-list" class="space-y-2">
+          <!-- JS生成 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知コンテナ -->
+  <div id="toast-container" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /**
+     * キャンパスプラン (CampusPlan) 完全版
+     * - スタンプ無限増殖完全防止（completed & rewarded フラグ + 読み込み時マイグレーション）
+     * - 6限の有無設定（1〜5限 / 1〜6限切り替え）
+     * - 開講期（前期/後期/通年）・単位区分別の自動単位計算ダッシュボード
+     * - 24時間タイムライン上の重複予定・授業の横並び分割レイアウト
+     */
+
+    const STORAGE_KEY = 'campusplan_v4_data';
+    const HOUR_HEIGHT = 56; // 1時間あたり56px（24時間 = 1344px）
+
+    // プリセット10色
+    const PRESET_COLORS = [
+      '#8b5cf6', // Purple
+      '#f43f5e', // Rose
+      '#ec4899', // Pink
+      '#f59e0b', // Amber
+      '#10b981', // Emerald
+      '#3b82f6', // Blue
+      '#06b6d4', // Cyan
+      '#6366f1', // Indigo
+      '#84cc16', // Lime
+      '#64748b'  // Slate
+    ];
+
+    const CLASS_COLORS = [
+      '#dbeafe', // Pastel Blue
+      '#fce7f3', // Pastel Pink
+      '#f3e8ff', // Pastel Purple
+      '#d1fae5', // Pastel Green
+      '#fef3c7', // Pastel Amber
+      '#ffedd5', // Pastel Orange
+      '#e0e7ff', // Pastel Indigo
+      '#f1f5f9'  // Pastel Slate
+    ];
+
+    const PRAISE_MESSAGES = [
+      'すごい！えらすぎるっぴ！✨ スタンプ1個プレゼント！',
+      '完璧すぎて眩しい〜！🎉 スタンプゲットだよ！',
+      'タスク完了おつかれさま！スタンプ貯まったね♪',
+      'すごーい！一歩前進だね！もちうさも嬉しいよ♡',
+      '最高〜！その集中力、まさに神レベルだね！✨',
+      'コツコツ頑張れて本当にえらい！スタンプ増えたよ！'
+    ];
+
+    const RECOMPLETE_MESSAGES = [
+      '再完了えらい！スタンプはすでにゲット済みだよ✨',
+      'バッチリ再チェック完了！このタスクのスタンプは獲得済みだよ♪',
+      '確認しっかりできてて偉いっぴ！（※スタンプは1タスク1個までだよ🌟）'
+    ];
+
+    const IDLE_MESSAGES = [
+      '今日もいっしょにがんばろうっぴ！タスクを達成したら全力で褒めるよ〜♪',
+      '同じ時間の予定は自動で横並びになるから見やすいよ！',
+      '単位計算ダッシュボードで、前期・後期の履修単位を自動チェックしよう✨',
+      'サークルの日程調整は「空き時間チェッカー」におまかせあれ！'
+    ];
+
+    const DEFAULT_PERIOD_TIMES = [
+      { period: 1, start: '09:00', end: '10:30' },
+      { period: 2, start: '10:40', end: '12:10' },
+      { period: 3, start: '13:00', end: '14:30' },
+      { period: 4, start: '14:40', end: '16:10' },
+      { period: 5, start: '16:20', end: '17:50' },
+      { period: 6, start: '18:00', end: '19:30' }
+    ];
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat-lecture', name: '大学・講義', color: '#8b5cf6' },
+      { id: 'cat-task', name: '課題・レポート', color: '#f43f5e' },
+      { id: 'cat-circle', name: 'サークル', color: '#ec4899' },
+      { id: 'cat-job', name: 'バイト', color: '#f59e0b' },
+      { id: 'cat-private', name: 'プライベート', color: '#10b981' }
+    ];
+
+    const DEFAULT_CREDIT_CATEGORIES = [
+      { id: 'ccat-req', name: '必修', color: '#f43f5e', target: 16 },
+      { id: 'ccat-elecreq', name: '選択必修', color: '#8b5cf6', target: 12 },
+      { id: 'ccat-liberal', name: '教養・基盤', color: '#10b981', target: 10 },
+      { id: 'ccat-free', name: '自由単位', color: '#3b82f6', target: 8 }
+    ];
+
+    const DAY_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
+
+    function formatDateStr(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTodayStr() {
+      return formatDateStr(new Date());
+    }
+
+    // 初回サンプルデータ生成（すでに完了済みのサンプルタスク1件に rewarded: true を設定済み）
+    function createInitialSampleData() {
+      const today = new Date();
+      const y = today.getFullYear();
+      const todayStr = formatDateStr(today);
+
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+      const tomorrowStr = formatDateStr(tomorrow);
+
+      const dayAfter = new Date(today);
+      dayAfter.setDate(today.getDate() + 2);
+      const dayAfterStr = formatDateStr(dayAfter);
+
+      return {
+        categories: [...DEFAULT_CATEGORIES],
+        creditCategories: [...DEFAULT_CREDIT_CATEGORIES],
+        hasPeriod6: true,
+        termDates: {
+          springStart: `${y}-04-01`,
+          springEnd: `${y}-08-10`,
+          fallStart: `${y}-09-20`,
+          fallEnd: `${y + 1}-02-05`
+        },
+        periodTimes: JSON.parse(JSON.stringify(DEFAULT_PERIOD_TIMES)),
+        timetable: {
+          '1_1': { name: '英語コミュニケーション', room: '2号館 102', color: '#dbeafe', credits: 2, creditCatId: 'ccat-req', term: 'both' },
+          '1_2': { name: '経済学入門', room: '大講義室A', color: '#f3e8ff', credits: 2, creditCatId: 'ccat-elecreq', term: 'fall' },
+          '2_2': { name: '心理学概論', room: '3号館 301', color: '#fce7f3', credits: 2, creditCatId: 'ccat-liberal', term: 'both' },
+          '2_3': { name: '情報リテラシー演習', room: 'PC室2', color: '#d1fae5', credits: 2, creditCatId: 'ccat-req', term: 'spring' },
+          '3_1': { name: '第二外国語（ドイツ語）', room: '1号館 205', color: '#fef3c7', credits: 2, creditCatId: 'ccat-req', term: 'both' },
+          '4_3': { name: '現代社会論', room: '大講義室B', color: '#e0e7ff', credits: 2, creditCatId: 'ccat-liberal', term: 'fall' },
+          '4_4': { name: 'ゼミナール基礎', room: '4号館 402', color: '#fce7f3', credits: 4, creditCatId: 'ccat-elecreq', term: 'both' },
+          '5_2': { name: '統計学基礎', room: '2号館 304', color: '#dbeafe', credits: 2, creditCatId: 'ccat-free', term: 'fall' }
+        },
+        irregularDays: {
+          [dayAfterStr]: { dayOfWeek: 1, memo: '祝日振替（月曜授業日）' }
+        },
+        items: [
+          {
+            id: 'item-sample-1',
+            type: 'deadline',
+            title: '心理学リアクションペーパー提出',
+            date: todayStr,
+            startTime: '17:00',
+            endTime: '17:00',
+            categoryId: 'cat-task',
+            notes: 'ポータルサイトからPDFで提出',
+            completed: false,
+            rewarded: false
+          },
+          {
+            id: 'item-sample-2',
+            type: 'event',
+            title: 'サークル昼休みミーティング',
+            date: todayStr,
+            startTime: '12:15',
+            endTime: '13:30',
+            categoryId: 'cat-circle',
+            notes: '学生会館ロビー',
+            completed: false,
+            rewarded: false
+          },
+          {
+            id: 'item-sample-3',
+            type: 'event',
+            title: '履修相談・ゼミ説明会',
+            date: todayStr,
+            startTime: '12:30',
+            endTime: '14:00',
+            categoryId: 'cat-lecture',
+            notes: '3号館 101教室',
+            completed: false,
+            rewarded: false
+          },
+          {
+            id: 'item-sample-4',
+            type: 'event',
+            title: 'サークル全体練習',
+            date: todayStr,
+            startTime: '18:00',
+            endTime: '20:30',
+            categoryId: 'cat-circle',
+            notes: '体育館サブアリーナ',
+            completed: false,
+            rewarded: false
+          },
+          {
+            id: 'item-sample-5',
+            type: 'task',
+            title: 'サークル合宿のアンケートに回答する',
+            date: todayStr,
+            startTime: '',
+            endTime: '',
+            categoryId: 'cat-circle',
+            notes: 'LINEノートから回答',
+            completed: false,
+            rewarded: false
+          },
+          {
+            id: 'item-sample-done',
+            type: 'task',
+            title: '履修登録のWeb申請を完了する',
+            date: todayStr,
+            startTime: '',
+            endTime: '',
+            categoryId: 'cat-lecture',
+            notes: '完了済みサンプル（チェックを付け直してもスタンプは増えません）',
+            completed: true,
+            rewarded: true
+          },
+          {
+            id: 'item-sample-6',
+            type: 'event',
+            title: 'カフェバイト（シフト）',
+            date: tomorrowStr,
+            startTime: '17:00',
+            endTime: '21:30',
+            categoryId: 'cat-job',
+            notes: '',
+            completed: false,
+            rewarded: false
+          }
+        ],
+        completedStamps: 1
+      };
+    }
+
+    // アプリケーション状態
+    let state = {
+      activeTab: 'schedule',
+      categories: [],
+      creditCategories: [],
+      hasPeriod6: true,
+      termDates: {},
+      periodTimes: [],
+      timetable: {},
+      irregularDays: {},
+      items: [],
+      completedStamps: 0,
+      selectedCategoryFilter: 'all',
+      currentYear: new Date().getFullYear(),
+      currentMonth: new Date().getMonth(),
+      selectedDate: getTodayStr(),
+      selectedCatColor: PRESET_COLORS[0],
+      selectedCreditCatColor: PRESET_COLORS[5],
+      selectedClassColor: CLASS_COLORS[0]
+    };
+
+    // ==========================================
+    // 初期化・保存・マイグレーション
+    // ==========================================
+    function initApp() {
+      loadData();
+      initFreeTimeDates();
+      renderAll();
+      setTimeout(scrollToMorning, 100);
+      lucide.createIcons();
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('campusplan_v3_data');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.categories = parsed.categories || [...DEFAULT_CATEGORIES];
+          state.creditCategories = parsed.creditCategories || [...DEFAULT_CREDIT_CATEGORIES];
+          state.hasPeriod6 = parsed.hasPeriod6 !== undefined ? parsed.hasPeriod6 : true;
+          state.termDates = parsed.termDates || createInitialSampleData().termDates;
+          state.periodTimes = parsed.periodTimes || JSON.parse(JSON.stringify(DEFAULT_PERIOD_TIMES));
+          state.timetable = parsed.timetable || {};
+          state.irregularDays = parsed.irregularDays || {};
+
+          // 【重要マイグレーション】すべてのタスク/課題に completed と rewarded を保証し、
+          // すでに completed === true のタスクには必ず rewarded = true を自動セットする
+          const rawItems = parsed.items || [];
+          state.items = rawItems.map(item => {
+            const isCompleted = Boolean(item.completed);
+            const isRewarded = isCompleted ? true : Boolean(item.rewarded);
+            return {
+              ...item,
+              completed: isCompleted,
+              rewarded: isRewarded
+            };
+          });
+
+          const rewardedCount = state.items.filter(i => i.rewarded).length;
+          state.completedStamps = Math.max(Number(parsed.completedStamps) || 0, rewardedCount);
+          saveData();
+        } else {
+          Object.assign(state, createInitialSampleData());
+          saveData();
+        }
+      } catch (e) {
+        Object.assign(state, createInitialSampleData());
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          categories: state.categories,
+          creditCategories: state.creditCategories,
+          hasPeriod6: state.hasPeriod6,
+          termDates: state.termDates,
+          periodTimes: state.periodTimes,
+          timetable: state.timetable,
+          irregularDays: state.irregularDays,
+          items: state.items,
+          completedStamps: state.completedStamps
+        }));
+      } catch (e) {
+        showToast('保存に失敗しました', 'error');
+      }
+    }
+
+    function getMaxPeriod() {
+      return state.hasPeriod6 ? 6 : 5;
+    }
+
+    // ==========================================
+    // タブ切り替え＆全体描画
+    // ==========================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['schedule', 'timetable', 'freetime'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (t === tabName) sec.classList.remove('hidden');
+        else sec.classList.add('hidden');
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.className = btn.dataset.tab === tabName
+          ? 'nav-btn flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all bg-white text-pink-600 shadow-2xs'
+          : 'nav-btn flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('text-pink-600');
+          btn.classList.remove('text-slate-500');
+        } else {
+          btn.classList.remove('text-pink-600');
+          btn.classList.add('text-slate-500');
+        }
+      });
+
+      renderAll();
+    }
+
+    function renderAll() {
+      updateMascotBadge();
+      if (state.activeTab === 'schedule') {
+        renderCategoryFilterBar();
+        renderCalendar();
+        renderTimelinePanel();
+      } else if (state.activeTab === 'timetable') {
+        renderCreditSummary();
+        renderTermDatesForm();
+        renderTimetableGrid();
+        renderIrregularList();
+      } else if (state.activeTab === 'freetime') {
+        calculateFreeTime();
+      }
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // マスコット「もちうさ」演出＆スタンプ帳
+    // ==========================================
+    function updateMascotBadge() {
+      const level = Math.floor(state.completedStamps / 5) + 1;
+      document.getElementById('mascot-level-badge').textContent = `Lv.${level} 🌟 スタンプ ${state.completedStamps}個`;
+    }
+
+    /**
+     * mode:
+     *  - 'new_reward': 初回タスク達成時（全力ジャンプ＋ハート＋新規スタンプ褒め）
+     *  - 'recomplete': すでにスタンプ獲得済みのタスクを再完了した時（控えめ演出＋専用メッセージ）
+     *  - 'manual': マスコットタップ時
+     */
+    function triggerMascotPraise(mode = 'new_reward') {
+      const svg = document.getElementById('mascot-svg');
+      const eyesNormal = document.getElementById('mascot-eyes-normal');
+      const eyesHappy = document.getElementById('mascot-eyes-happy');
+      const mouth = document.getElementById('mascot-mouth');
+      const msgEl = document.getElementById('mascot-message');
+      const heartsContainer = document.getElementById('mascot-hearts');
+
+      svg.classList.remove('mascot-idle', 'mascot-jump', 'mascot-nod');
+      void svg.offsetWidth;
+
+      if (mode === 'new_reward') {
+        svg.classList.add('mascot-jump');
+        heartsContainer.innerHTML = `
+          <span class="heart-particle inline-block text-pink-500 text-sm font-black">♥</span>
+          <span class="heart-particle inline-block text-amber-400 text-xs font-black ml-1" style="animation-delay: 0.15s;">✨</span>
+        `;
+      } else {
+        svg.classList.add('mascot-nod');
+        heartsContainer.innerHTML = `
+          <span class="heart-particle inline-block text-pink-400 text-xs font-black">♥</span>
+        `;
+      }
+
+      eyesNormal.classList.add('hidden');
+      eyesHappy.classList.remove('hidden');
+      mouth.setAttribute('d', 'M 43 64 Q 50 74 57 64 Z');
+      mouth.setAttribute('fill', '#fb7185');
+
+      let list = IDLE_MESSAGES;
+      if (mode === 'new_reward') list = PRAISE_MESSAGES;
+      else if (mode === 'recomplete') list = RECOMPLETE_MESSAGES;
+
+      msgEl.textContent = list[Math.floor(Math.random() * list.length)];
+      msgEl.classList.add('text-pink-600');
+
+      setTimeout(() => {
+        svg.classList.remove('mascot-jump', 'mascot-nod');
+        svg.classList.add('mascot-idle');
+        eyesNormal.classList.remove('hidden');
+        eyesHappy.classList.add('hidden');
+        mouth.setAttribute('d', 'M 45 65 Q 50 70 55 65');
+        mouth.setAttribute('fill', 'none');
+        msgEl.classList.remove('text-pink-600');
+      }, 2400);
+    }
+
+    function openStampModal() {
+      const modal = document.getElementById('stamp-modal');
+      document.getElementById('stamp-total-count').textContent = `${state.completedStamps} 個`;
+      const rem = state.completedStamps % 5;
+      document.getElementById('stamp-next-level-text').textContent = `次のレベルアップまであと ${5 - rem} 個！`;
+
+      const filled = state.completedStamps === 0 ? 0 : ((state.completedStamps - 1) % 10) + 1;
+      let html = '';
+      for (let i = 1; i <= 10; i++) {
+        const ok = i <= filled;
+        html += `
+          <div class="aspect-square rounded-xl flex items-center justify-center border ${
+            ok ? 'bg-pink-100 border-pink-300 shadow-2xs' : 'bg-white border-slate-200 text-slate-300'
+          }">
+            ${ok ? '<span class="text-lg">🌟</span>' : `<span class="text-xs font-bold">${i}</span>`}
+          </div>
+        `;
+      }
+      document.getElementById('stamp-grid').innerHTML = html;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStampModal() {
+      document.getElementById('stamp-modal').classList.add('hidden');
+      document.getElementById('stamp-modal').classList.remove('flex');
+    }
+
+    // ==========================================
+    // 学期判定・時間割・イレギュラー日程ロジック
+    // ==========================================
+    function getTermStatusForDate(dateStr) {
+      const { springStart, springEnd, fallStart, fallEnd } = state.termDates;
+      if (springStart && springEnd && dateStr >= springStart && dateStr <= springEnd) {
+        return { inTerm: true, termCode: 'spring', label: '前期授業期間' };
+      }
+      if (fallStart && fallEnd && dateStr >= fallStart && dateStr <= fallEnd) {
+        return { inTerm: true, termCode: 'fall', label: '後期授業期間' };
+      }
+      return { inTerm: false, termCode: 'none', label: '長期休暇・授業期間外' };
+    }
+
+    function getEffectiveClassesForDate(dateStr) {
+      const irregular = state.irregularDays[dateStr];
+      const termInfo = getTermStatusForDate(dateStr);
+      let effectiveDayOfWeek = null;
+
+      if (irregular !== undefined) {
+        effectiveDayOfWeek = Number(irregular.dayOfWeek); // 0=全休, 1-6=月〜土
+      } else {
+        if (!termInfo.inTerm) return [];
+        effectiveDayOfWeek = new Date(dateStr + 'T00:00:00').getDay();
+      }
+
+      if (!effectiveDayOfWeek || effectiveDayOfWeek === 0) return [];
+
+      const maxP = getMaxPeriod();
+      const classes = [];
+      for (let p = 1; p <= maxP; p++) {
+        const cls = state.timetable[`${effectiveDayOfWeek}_${p}`];
+        if (!cls) continue;
+
+        const clsTerm = cls.term || 'both';
+        if (termInfo.termCode === 'spring' && clsTerm === 'fall') continue;
+        if (termInfo.termCode === 'fall' && clsTerm === 'spring') continue;
+
+        const timeInfo = state.periodTimes.find(pt => pt.period === p) || { start: '09:00', end: '10:30' };
+        classes.push({
+          period: p,
+          name: cls.name,
+          room: cls.room || '',
+          color: cls.color || '#dbeafe',
+          credits: cls.credits !== undefined ? Number(cls.credits) : 2,
+          creditCatId: cls.creditCatId || '',
+          term: clsTerm,
+          startTime: timeInfo.start,
+          endTime: timeInfo.end
+        });
+      }
+      return classes;
+    }
+
+    // ==========================================
+    // カレンダー＆24時間タイムラインビュー描画（重複予定の横並び分割対応）
+    // ==========================================
+    function renderCategoryFilterBar() {
+      const container = document.getElementById('category-filter-bar');
+      if (state.selectedCategoryFilter !== 'all' && !state.categories.some(c => c.id === state.selectedCategoryFilter)) {
+        state.selectedCategoryFilter = 'all';
+      }
+
+      let html = `
+        <button onclick="state.selectedCategoryFilter='all'; renderAll();"
+          class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+            state.selectedCategoryFilter === 'all' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }">
+          すべて (${state.items.length})
+        </button>
+      `;
+
+      state.categories.forEach(cat => {
+        const count = state.items.filter(i => i.categoryId === cat.id).length;
+        const active = state.selectedCategoryFilter === cat.id;
+        html += `
+          <button onclick="state.selectedCategoryFilter='${cat.id}'; renderAll();"
+            class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 border ${
+              active ? 'text-white border-transparent shadow-2xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }"
+            style="${active ? `background-color: ${cat.color};` : ''}">
+            <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${active ? '#fff' : cat.color};"></span>
+            <span>${escapeHTML(cat.name)}</span>
+            <span class="text-[10px] opacity-80">(${count})</span>
+          </button>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    function getFilteredItems() {
+      if (state.selectedCategoryFilter === 'all') return state.items;
+      return state.items.filter(i => i.categoryId === state.selectedCategoryFilter);
+    }
+
+    function renderCalendar() {
+      document.getElementById('calendar-month-title').textContent = `${state.currentYear}年 ${state.currentMonth + 1}月`;
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(state.currentYear, state.currentMonth, 1).getDay();
+      const daysInMonth = new Date(state.currentYear, state.currentMonth + 1, 0).getDate();
+      const daysInPrev = new Date(state.currentYear, state.currentMonth, 0).getDate();
+      const todayStr = getTodayStr();
+      const filtered = getFilteredItems();
+
+      for (let i = firstDay - 1; i >= 0; i--) {
+        const d = daysInPrev - i;
+        const pm = state.currentMonth === 0 ? 11 : state.currentMonth - 1;
+        const py = state.currentMonth === 0 ? state.currentYear - 1 : state.currentYear;
+        grid.appendChild(createCalendarCell(d, `${py}-${String(pm + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, true, todayStr, filtered));
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        grid.appendChild(createCalendarCell(d, `${state.currentYear}-${String(state.currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, false, todayStr, filtered));
+      }
+
+      const total = firstDay + daysInMonth;
+      const nextNeeded = total <= 35 ? 35 - total : 42 - total;
+      for (let d = 1; d <= nextNeeded; d++) {
+        const nm = state.currentMonth === 11 ? 0 : state.currentMonth + 1;
+        const ny = state.currentMonth === 11 ? state.currentYear + 1 : state.currentYear;
+        grid.appendChild(createCalendarCell(d, `${ny}-${String(nm + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, true, todayStr, filtered));
+      }
+    }
+
+    function createCalendarCell(dayNum, dateStr, isOther, todayStr, filteredItems) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isSelected = state.selectedDate === dateStr;
+      const isToday = dateStr === todayStr;
+      const irregular = state.irregularDays[dateStr];
+      const dayItems = filteredItems.filter(i => i.date === dateStr);
+      const hasDeadline = dayItems.some(i => i.type === 'deadline' && !i.completed);
+
+      btn.className = `min-h-[64px] sm:min-h-[78px] p-1 flex flex-col items-center sm:items-stretch text-left transition-all relative ${
+        isOther ? 'bg-slate-50/50 text-slate-400' : 'bg-white text-slate-800 hover:bg-pink-50/30'
+      } ${isSelected ? 'ring-2 ring-inset ring-pink-400 bg-pink-50/40' : ''}`;
+
+      btn.onclick = () => {
+        state.selectedDate = dateStr;
+        const [y, m] = dateStr.split('-').map(Number);
+        state.currentYear = y;
+        state.currentMonth = m - 1;
+        renderCalendar();
+        renderTimelinePanel();
+        if (window.innerWidth < 1024) {
+          document.getElementById('timeline-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+
+      const dow = new Date(dateStr + 'T00:00:00').getDay();
+      let numClass = '';
+      if (isToday) numClass = 'bg-pink-500 text-white font-black shadow-2xs';
+      else if (!isOther) {
+        if (dow === 0) numClass = 'text-rose-500 font-bold';
+        else if (dow === 6) numClass = 'text-blue-500 font-bold';
+        else numClass = 'font-bold';
+      }
+
+      let html = `
+        <div class="flex items-center justify-between w-full">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs mx-auto sm:mx-0 ${numClass}">${dayNum}</span>
+          <div class="flex items-center gap-0.5">
+            ${hasDeadline ? `<span class="text-[10px]" title="提出期限あり">⏰</span>` : ''}
+            ${irregular ? `<span class="hidden sm:inline px-1 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">${Number(irregular.dayOfWeek) === 0 ? '休' : DAY_NAMES[irregular.dayOfWeek]}</span>` : ''}
+          </div>
+        </div>
+      `;
+
+      if (dayItems.length > 0) {
+        html += `<div class="flex sm:hidden gap-1 mt-1 justify-center flex-wrap">`;
+        dayItems.slice(0, 4).forEach(it => {
+          const cat = state.categories.find(c => c.id === it.categoryId) || { color: '#94a3b8' };
+          html += `<span class="w-1.5 h-1.5 rounded-full" style="background-color: ${it.type === 'deadline' ? '#e11d48' : cat.color};"></span>`;
+        });
+        html += `</div>`;
+
+        html += `<div class="hidden sm:flex flex-col gap-0.5 mt-1 w-full overflow-hidden">`;
+        dayItems.slice(0, 2).forEach(it => {
+          const cat = state.categories.find(c => c.id === it.categoryId) || { color: '#94a3b8' };
+          const isDl = it.type === 'deadline';
+          html += `
+            <div class="text-[9px] px-1 py-0.5 rounded truncate font-bold text-white ${it.completed ? 'opacity-45 line-through' : ''}" style="background-color: ${isDl ? '#e11d48' : cat.color};">
+              ${isDl ? '⏰' : (it.type === 'task' ? '☑' : '')}${escapeHTML(it.title)}
+            </div>
+          `;
+        });
+        if (dayItems.length > 2) {
+          html += `<span class="text-[9px] font-bold text-slate-400 pl-0.5">+${dayItems.length - 2}件</span>`;
+        }
+        html += `</div>`;
+      }
+
+      btn.innerHTML = html;
+      return btn;
+    }
+
+    function changeMonth(delta) {
+      state.currentMonth += delta;
+      if (state.currentMonth > 11) { state.currentMonth = 0; state.currentYear++; }
+      if (state.currentMonth < 0) { state.currentMonth = 11; state.currentYear--; }
+      renderCalendar();
+    }
+
+    function goToToday() {
+      const now = new Date();
+      state.currentYear = now.getFullYear();
+      state.currentMonth = now.getMonth();
+      state.selectedDate = formatDateStr(now);
+      renderCalendar();
+      renderTimelinePanel();
+    }
+
+    function scrollToMorning() {
+      const scroller = document.getElementById('timeline-scroll-container');
+      if (scroller) scroller.scrollTop = 8 * HOUR_HEIGHT;
+    }
+
+    /**
+     * タイムライン上の重複イベント群を検出し、横並び（列分割）レイアウトを計算するアルゴリズム
+     */
+    function layoutTimelineBlocks(blocks) {
+      if (!blocks || blocks.length === 0) return [];
+
+      const sorted = [...blocks].sort((a, b) => {
+        if (a.startMin !== b.startMin) return a.startMin - b.startMin;
+        return (b.endMin - b.startMin) - (a.endMin - a.startMin);
+      });
+
+      const clusters = [];
+      let currentCluster = [];
+      let clusterMaxEnd = -1;
+
+      sorted.forEach(ev => {
+        if (currentCluster.length === 0) {
+          currentCluster.push(ev);
+          clusterMaxEnd = ev.endMin;
+        } else if (ev.startMin < clusterMaxEnd) {
+          currentCluster.push(ev);
+          clusterMaxEnd = Math.max(clusterMaxEnd, ev.endMin);
+        } else {
+          clusters.push(currentCluster);
+          currentCluster = [ev];
+          clusterMaxEnd = ev.endMin;
+        }
+      });
+      if (currentCluster.length > 0) clusters.push(currentCluster);
+
+      const positioned = [];
+      clusters.forEach(cluster => {
+        const colEnds = [];
+        cluster.forEach(ev => {
+          let assignedCol = -1;
+          for (let c = 0; c < colEnds.length; c++) {
+            if (colEnds[c] <= ev.startMin) {
+              assignedCol = c;
+              colEnds[c] = ev.endMin;
+              break;
+            }
+          }
+          if (assignedCol === -1) {
+            assignedCol = colEnds.length;
+            colEnds.push(ev.endMin);
+          }
+          ev.col = assignedCol;
+        });
+
+        const totalCols = colEnds.length;
+        cluster.forEach(ev => {
+          ev.totalCols = totalCols;
+          positioned.push(ev);
+        });
+      });
+
+      return positioned;
+    }
+
+    // 24時間タイムライン描画
+    function renderTimelinePanel() {
+      const dateStr = state.selectedDate;
+      const d = new Date(dateStr + 'T00:00:00');
+      document.getElementById('selected-date-title').textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 (${DAY_NAMES[d.getDay()]})`;
+      document.getElementById('selected-date-badge').textContent = dateStr === getTodayStr() ? 'TODAY・今日' : 'SELECTED DATE';
+
+      const term = getTermStatusForDate(dateStr);
+      const termBadge = document.getElementById('selected-term-badge');
+      termBadge.textContent = term.label;
+      termBadge.className = term.inTerm
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500';
+
+      const irrBadge = document.getElementById('selected-irregular-badge');
+      const irregular = state.irregularDays[dateStr];
+      if (irregular) {
+        irrBadge.classList.remove('hidden');
+        irrBadge.textContent = Number(irregular.dayOfWeek) === 0 ? '振替：全休' : `振替：${DAY_NAMES[irregular.dayOfWeek]}曜授業`;
+      } else {
+        irrBadge.classList.add('hidden');
+      }
+
+      const dayItems = getFilteredItems().filter(i => i.date === dateStr);
+      const checkableItems = dayItems.filter(i => i.type === 'task' || i.type === 'deadline');
+      const timedEvents = dayItems.filter(i => i.type === 'event');
+      const deadlines = dayItems.filter(i => i.type === 'deadline');
+      const classes = getEffectiveClassesForDate(dateStr);
+
+      // 1. 終日タスク・提出期限一覧バー描画（ワンタップ完了チェック対応）
+      const allDayContainer = document.getElementById('all-day-tasks-container');
+      if (checkableItems.length === 0) {
+        allDayContainer.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span>この日のタスク・提出期限：なし</span>
+            <button onclick="openItemModal(null, '${dateStr}', 'task')" class="text-pink-600 font-bold hover:underline">+ タスク・課題追加</button>
+          </div>
+        `;
+      } else {
+        allDayContainer.innerHTML = `
+          <div class="text-[10px] font-black text-purple-600 mb-1.5 flex items-center justify-between">
+            <span>☑ この日のタスク・提出期限 (${checkableItems.length}件)</span>
+            <button onclick="openItemModal(null, '${dateStr}', 'task')" class="text-pink-600 hover:underline">+ 追加</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${checkableItems.map(t => {
+              const cat = state.categories.find(c => c.id === t.categoryId) || { color: '#8b5cf6' };
+              const isDl = t.type === 'deadline';
+              return `
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border ${isDl ? 'border-rose-200' : 'border-slate-200'} shadow-2xs text-xs">
+                  <button onclick="toggleTaskComplete('${t.id}')" class="w-4 h-4 rounded border flex items-center justify-center shrink-0 ${t.completed ? 'bg-pink-500 border-pink-500 text-white' : 'border-slate-300 hover:border-pink-400'}">
+                    ${t.completed ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+                  </button>
+                  <span onclick="openItemModal('${t.id}')" class="cursor-pointer font-bold ${t.completed ? 'line-through text-slate-400' : 'text-slate-700'}">
+                    ${isDl ? `<span class="text-rose-600 font-mono mr-0.5">⏰${t.startTime}</span>` : ''}${escapeHTML(t.title)}
+                  </span>
+                  ${t.rewarded ? '<span class="text-[10px]" title="スタンプ獲得済み">🌟</span>' : ''}
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${cat.color};"></span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // 2. 24時間タイムラインキャンバス構築
+      const canvas = document.getElementById('timeline-canvas');
+      canvas.style.height = `${24 * HOUR_HEIGHT}px`;
+      let html = '';
+
+      for (let h = 0; h < 24; h++) {
+        const topPx = h * HOUR_HEIGHT;
+        const hourLabel = `${String(h).padStart(2, '0')}:00`;
+        html += `
+          <div onclick="openItemModal(null, '${dateStr}', 'event', '${hourLabel}')"
+            class="absolute inset-x-0 border-b border-slate-100 flex items-start group cursor-pointer hover:bg-pink-50/25 transition-colors"
+            style="top: ${topPx}px; height: ${HOUR_HEIGHT}px;">
+            <div class="w-14 shrink-0 text-right pr-2.5 -mt-2 text-[11px] font-mono font-semibold text-slate-400 group-hover:text-pink-500">
+              ${hourLabel}
+            </div>
+            <div class="flex-1 h-full border-l border-slate-100 relative">
+              <div class="absolute inset-x-0 top-1/2 border-t border-dashed border-slate-50 pointer-events-none"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (dateStr === getTodayStr()) {
+        const now = new Date();
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        const nowTop = (nowMins / 60) * HOUR_HEIGHT;
+        html += `
+          <div class="absolute left-14 right-0 z-20 pointer-events-none flex items-center" style="top: ${nowTop}px;">
+            <div class="w-2.5 h-2.5 rounded-full bg-rose-500 -ml-1.5 shadow-xs"></div>
+            <div class="flex-1 h-[2px] bg-rose-500"></div>
+          </div>
+        `;
+      }
+
+      // 授業ブロックと時間指定予定を統合配列にして重複横並びレイアウトを計算
+      const rawBlocks = [];
+
+      classes.forEach(cls => {
+        const sMin = timeToMinutes(cls.startTime);
+        const eMin = timeToMinutes(cls.endTime);
+        if (sMin !== null && eMin !== null && eMin > sMin) {
+          rawBlocks.push({
+            kind: 'class',
+            startMin: sMin,
+            endMin: eMin,
+            data: cls
+          });
+        }
+      });
+
+      timedEvents.forEach(ev => {
+        const sMin = timeToMinutes(ev.startTime);
+        const eMin = ev.endTime ? timeToMinutes(ev.endTime) : sMin + 60;
+        if (sMin !== null) {
+          const validEnd = Math.max(eMin, sMin + 30);
+          rawBlocks.push({
+            kind: 'event',
+            startMin: sMin,
+            endMin: validEnd,
+            data: ev
+          });
+        }
+      });
+
+      const positionedBlocks = layoutTimelineBlocks(rawBlocks);
+
+      positionedBlocks.forEach(blk => {
+        const topPx = (blk.startMin / 60) * HOUR_HEIGHT;
+        const heightPx = Math.max(((blk.endMin - blk.startMin) / 60) * HOUR_HEIGHT, 28);
+        const widthExpr = `calc((100% - 68px) / ${blk.totalCols} - 3px)`;
+        const leftExpr = `calc(60px + ((100% - 68px) * ${blk.col} / ${blk.totalCols}))`;
+
+        if (blk.kind === 'class') {
+          const cls = blk.data;
+          html += `
+            <div onclick="event.stopPropagation(); switchTab('timetable');" title="時間割タブで編集できます"
+              class="absolute z-10 rounded-2xl px-2.5 py-1.5 border border-purple-200/90 shadow-2xs cursor-pointer hover:brightness-95 transition-all overflow-hidden flex flex-col justify-between"
+              style="top: ${topPx}px; height: ${heightPx}px; left: ${leftExpr}; width: ${widthExpr}; background-color: ${cls.color};">
+              <div class="flex items-center justify-between gap-1 min-w-0">
+                <div class="flex items-center gap-1 min-w-0">
+                  <span class="px-1.5 py-0.2 rounded bg-white/90 text-purple-800 font-black text-[10px] shrink-0">${cls.period}限</span>
+                  <span class="text-xs font-black text-slate-800 truncate">${escapeHTML(cls.name)}</span>
+                </div>
+                ${blk.totalCols === 1 ? `<span class="text-[10px] font-mono font-bold text-slate-600 shrink-0">${cls.startTime}〜${cls.endTime}</span>` : ''}
+              </div>
+              ${heightPx >= 42 ? `
+                <div class="flex items-center justify-between gap-1 text-[10px] font-bold text-slate-600 truncate">
+                  <span class="truncate">${cls.room ? '📍 ' + escapeHTML(cls.room) : `${cls.startTime}〜${cls.endTime}`}</span>
+                  <span class="shrink-0 text-purple-700">${cls.credits}単位</span>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        } else {
+          const ev = blk.data;
+          const cat = state.categories.find(c => c.id === ev.categoryId) || { name: '予定', color: '#ec4899' };
+          html += `
+            <div onclick="event.stopPropagation(); openItemModal('${ev.id}');"
+              class="absolute z-15 rounded-2xl px-2.5 py-1.5 text-white shadow-sm cursor-pointer hover:opacity-95 transition-all overflow-hidden flex flex-col justify-between border border-white/50"
+              style="top: ${topPx}px; height: ${heightPx}px; left: ${leftExpr}; width: ${widthExpr}; background-color: ${cat.color};">
+              <div class="flex items-center justify-between gap-1 min-w-0">
+                <span class="text-xs font-black truncate">${escapeHTML(ev.title)}</span>
+                ${blk.totalCols === 1 ? `<span class="text-[10px] font-mono opacity-90 shrink-0">${ev.startTime}〜${ev.endTime || ''}</span>` : ''}
+              </div>
+              ${heightPx >= 42 ? `
+                <div class="text-[10px] opacity-95 truncate">
+                  ${blk.totalCols > 1 ? `${ev.startTime}〜${ev.endTime || ''} ` : ''}${ev.notes ? escapeHTML(ev.notes) : ''}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+      });
+
+      // 課題の提出期限（デッドライン）ライン＆バッジの配置
+      deadlines.forEach(dl => {
+        const sMin = timeToMinutes(dl.startTime);
+        if (sMin === null) return;
+        const topPx = (sMin / 60) * HOUR_HEIGHT;
+
+        html += `
+          <div onclick="event.stopPropagation();" class="absolute left-14 right-2 z-25 -translate-y-1/2 flex items-center gap-1.5 pointer-events-auto" style="top: ${topPx}px;">
+            <div class="w-full flex items-center">
+              <div class="px-2.5 py-1 rounded-full bg-gradient-to-r from-rose-600 to-orange-500 text-white shadow-md flex items-center gap-1.5 border-2 border-white max-w-full">
+                <button type="button" onclick="toggleTaskComplete('${dl.id}')" class="w-4 h-4 rounded-full border border-white flex items-center justify-center shrink-0 ${dl.completed ? 'bg-white text-rose-600' : 'hover:bg-white/20'}">
+                  ${dl.completed ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+                </button>
+                <span onclick="openItemModal('${dl.id}')" class="cursor-pointer text-[11px] font-black truncate ${dl.completed ? 'line-through opacity-75' : ''}">
+                  ⏰ ${dl.startTime} 提出期限：${escapeHTML(dl.title)}
+                </span>
+              </div>
+              <div class="flex-1 h-[2px] bg-rose-500/80 border-t border-dashed border-rose-300"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      canvas.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // 予定・提出期限・タスク 登録モーダル制御
+    // ==========================================
+    function openItemModal(itemId = null, defaultDate = null, defaultType = 'event', defaultStart = '13:00') {
+      const modal = document.getElementById('item-modal');
+      const titleEl = document.getElementById('item-modal-title');
+      const idInput = document.getElementById('item-id');
+      const nameInput = document.getElementById('item-title');
+      const dateInput = document.getElementById('item-date');
+      const startInput = document.getElementById('item-start-time');
+      const endInput = document.getElementById('item-end-time');
+      const dlInput = document.getElementById('item-deadline-time-input');
+      const notesInput = document.getElementById('item-notes');
+      const delBtn = document.getElementById('btn-delete-item');
+
+      let selectedCatId = state.categories[0]?.id || '';
+
+      if (itemId) {
+        const it = state.items.find(i => i.id === itemId);
+        if (!it) return;
+        titleEl.textContent = '予定・課題を編集';
+        idInput.value = it.id;
+        document.querySelector(`input[name="item-type"][value="${it.type}"]`).checked = true;
+        nameInput.value = it.title;
+        dateInput.value = it.date;
+        startInput.value = it.startTime || '13:00';
+        endInput.value = it.endTime || '15:00';
+        dlInput.value = it.startTime || '17:00';
+        notesInput.value = it.notes || '';
+        selectedCatId = it.categoryId;
+        delBtn.classList.remove('hidden');
+      } else {
+        titleEl.textContent = '予定・課題を追加';
+        idInput.value = '';
+        document.querySelector(`input[name="item-type"][value="${defaultType}"]`).checked = true;
+        nameInput.value = '';
+        dateInput.value = defaultDate || state.selectedDate || getTodayStr();
+        startInput.value = defaultStart;
+        const [sh, sm] = defaultStart.split(':').map(Number);
+        const eh = Math.min(sh + 1, 23);
+        endInput.value = `${String(eh).padStart(2, '0')}:${String(sm).padStart(2, '0')}`;
+        dlInput.value = '17:00';
+        notesInput.value = '';
+        if (defaultType === 'deadline') {
+          const taskCat = state.categories.find(c => c.id === 'cat-task');
+          if (taskCat) selectedCatId = taskCat.id;
+        } else if (state.selectedCategoryFilter !== 'all') {
+          selectedCatId = state.selectedCategoryFilter;
+        }
+        delBtn.classList.add('hidden');
+      }
+
+      document.getElementById('item-category-selector').innerHTML = state.categories.map((cat, idx) => {
+        const checked = cat.id === selectedCatId || (!selectedCatId && idx === 0);
+        return `
+          <label class="cursor-pointer">
+            <input type="radio" name="item-category" value="${cat.id}" class="peer sr-only" ${checked ? 'checked' : ''}>
+            <div class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5 peer-checked:border-pink-400 peer-checked:bg-pink-50/70">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${cat.color};"></span>
+              <span class="truncate">${escapeHTML(cat.name)}</span>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      toggleItemTypeFields();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeItemModal() {
+      document.getElementById('item-modal').classList.add('hidden');
+      document.getElementById('item-modal').classList.remove('flex');
+    }
+
+    function toggleItemTypeFields() {
+      const type = document.querySelector('input[name="item-type"]:checked').value;
+      const evFields = document.getElementById('field-event-times');
+      const dlField = document.getElementById('field-deadline-time');
+
+      if (type === 'event') {
+        evFields.classList.remove('hidden');
+        dlField.classList.add('hidden');
+      } else if (type === 'deadline') {
+        evFields.classList.add('hidden');
+        dlField.classList.remove('hidden');
+      } else {
+        evFields.classList.add('hidden');
+        dlField.classList.add('hidden');
+      }
+    }
+
+    function handleItemSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('item-id').value;
+      const type = document.querySelector('input[name="item-type"]:checked').value;
+      const title = document.getElementById('item-title').value.trim();
+      const date = document.getElementById('item-date').value;
+      const notes = document.getElementById('item-notes').value.trim();
+      const catRadio = document.querySelector('input[name="item-category"]:checked');
+      const categoryId = catRadio ? catRadio.value : (state.categories[0]?.id || '');
+
+      let startTime = '';
+      let endTime = '';
+      if (type === 'event') {
+        startTime = document.getElementById('item-start-time').value;
+        endTime = document.getElementById('item-end-time').value;
+      } else if (type === 'deadline') {
+        startTime = document.getElementById('item-deadline-time-input').value;
+        endTime = startTime;
+      }
+
+      if (!title || !date) return;
+
+      if (id) {
+        const idx = state.items.findIndex(i => i.id === id);
+        if (idx !== -1) {
+          state.items[idx] = { ...state.items[idx], type, title, date, startTime, endTime, categoryId, notes };
+          showToast('更新しました');
+        }
+      } else {
+        state.items.push({
+          id: 'item-' + Date.now(),
+          type,
+          title,
+          date,
+          startTime,
+          endTime,
+          categoryId,
+          notes,
+          completed: false,
+          rewarded: false
+        });
+        showToast(type === 'deadline' ? '提出期限を登録しました' : (type === 'task' ? 'タスクを追加しました' : '予定を登録しました'));
+      }
+
+      state.selectedDate = date;
+      const [y, m] = date.split('-').map(Number);
+      state.currentYear = y;
+      state.currentMonth = m - 1;
+
+      saveData();
+      closeItemModal();
+      renderAll();
+    }
+
+    function deleteCurrentItem() {
+      const id = document.getElementById('item-id').value;
+      state.items = state.items.filter(i => i.id !== id);
+      saveData();
+      closeItemModal();
+      renderAll();
+      showToast('削除しました');
+    }
+
+    /**
+     * 【スタンプ無限増殖防止ロジック】
+     * - チェックON時：
+     *   - !item.rewarded の場合のみ item.rewarded = true, completedStamps += 1 とし、全力ジャンプで褒める
+     *   - すでに item.rewarded === true の場合はスタンプ数を一切増やさず、再完了用のメッセージで褒める
+     * - チェックOFF時：
+     *   - item.completed = false にするのみで、item.rewarded は true のまま維持し、スタンプ数も減らさない
+     */
+    function toggleTaskComplete(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      const nextCompleted = !item.completed;
+      item.completed = nextCompleted;
+
+      if (nextCompleted) {
+        if (!item.rewarded) {
+          item.rewarded = true;
+          state.completedStamps += 1;
+          triggerMascotPraise('new_reward');
+          showToast('初達成おめでとう！スタンプを1個ゲット🌟');
+        } else {
+          triggerMascotPraise('recomplete');
+          showToast('再完了しました（※スタンプは獲得済みです）');
+        }
+      }
+
+      saveData();
+      renderAll();
+    }
+
+    // ==========================================
+    // 単位計算ダッシュボード＆週間時間割（タブ2）
+    // ==========================================
+    function renderCreditSummary() {
+      const maxP = getMaxPeriod();
+      let springTotal = 0;
+      let fallTotal = 0;
+      let yearTotal = 0;
+
+      const catTotals = {};
+      state.creditCategories.forEach(cc => {
+        catTotals[cc.id] = 0;
+      });
+      let uncategorizedTotal = 0;
+
+      for (let d = 1; d <= 6; d++) {
+        for (let p = 1; p <= maxP; p++) {
+          const cls = state.timetable[`${d}_${p}`];
+          if (!cls) continue;
+          const cr = cls.credits !== undefined ? Number(cls.credits) : 2;
+          const term = cls.term || 'both';
+
+          if (term === 'spring') {
+            springTotal += cr;
+            yearTotal += cr;
+          } else if (term === 'fall') {
+            fallTotal += cr;
+            yearTotal += cr;
+          } else {
+            springTotal += cr;
+            fallTotal += cr;
+            yearTotal += cr;
+          }
+
+          if (cls.creditCatId && catTotals[cls.creditCatId] !== undefined) {
+            catTotals[cls.creditCatId] += cr;
+          } else {
+            uncategorizedTotal += cr;
+          }
+        }
+      }
+
+      document.getElementById('credit-spring-total').textContent = formatCredits(springTotal);
+      document.getElementById('credit-fall-total').textContent = formatCredits(fallTotal);
+      document.getElementById('credit-year-total').textContent = formatCredits(yearTotal);
+
+      const breakdownEl = document.getElementById('credit-category-breakdown');
+      let cardsHtml = state.creditCategories.map(cc => {
+        const earned = catTotals[cc.id] || 0;
+        const target = Number(cc.target) || 0;
+        const pct = target > 0 ? Math.min(100, Math.round((earned / target) * 100)) : (earned > 0 ? 100 : 0);
+
+        return `
+          <div class="p-3 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="inline-flex items-center gap-1.5 text-xs font-black text-slate-700 truncate">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${cc.color};"></span>
+                <span class="truncate">${escapeHTML(cc.name)}</span>
+              </span>
+              <span class="text-xs font-mono font-black" style="color: ${cc.color};">
+                ${formatCredits(earned)}${target > 0 ? ` / ${target}` : ''}単位
+              </span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${cc.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (uncategorizedTotal > 0) {
+        cardsHtml += `
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">未分類</span>
+            <span class="text-xs font-mono font-black text-slate-600">${formatCredits(uncategorizedTotal)}単位</span>
+          </div>
+        `;
+      }
+
+      breakdownEl.innerHTML = cardsHtml;
+    }
+
+    function formatCredits(num) {
+      return Number.isInteger(num) ? num : num.toFixed(1);
+    }
+
+    function togglePeriod6(checked) {
+      state.hasPeriod6 = checked;
+      saveData();
+      renderCreditSummary();
+      renderTimetableGrid();
+      showToast(checked ? '6限を表示するように設定しました' : '1〜5限のみ表示するように設定しました');
+    }
+
+    function renderTermDatesForm() {
+      document.getElementById('term-spring-start').value = state.termDates.springStart || '';
+      document.getElementById('term-spring-end').value = state.termDates.springEnd || '';
+      document.getElementById('term-fall-start').value = state.termDates.fallStart || '';
+      document.getElementById('term-fall-end').value = state.termDates.fallEnd || '';
+    }
+
+    function handleTermDatesSubmit(e) {
+      e.preventDefault();
+      state.termDates = {
+        springStart: document.getElementById('term-spring-start').value,
+        springEnd: document.getElementById('term-spring-end').value,
+        fallStart: document.getElementById('term-fall-start').value,
+        fallEnd: document.getElementById('term-fall-end').value
+      };
+      saveData();
+      showToast('前期・後期の授業期間を保存しました');
+    }
+
+    function renderTimetableGrid() {
+      const maxP = getMaxPeriod();
+      document.getElementById('toggle-period-6').checked = state.hasPeriod6;
+      document.getElementById('timetable-grid-title').innerHTML = `
+        <i data-lucide="book-open" class="w-5 h-5 text-purple-500"></i>
+        <span>週間時間割（月〜土 × 1〜${maxP}限）</span>
+      `;
+
+      const tbody = document.getElementById('timetable-tbody');
+      let html = '';
+
+      for (let p = 1; p <= maxP; p++) {
+        const timeInfo = state.periodTimes.find(pt => pt.period === p) || { start: '', end: '' };
+        html += `<tr class="divide-x divide-slate-100">`;
+        html += `
+          <td onclick="openPeriodTimeModal()" class="p-2 bg-slate-50/70 cursor-pointer hover:bg-purple-50 transition-colors">
+            <div class="text-xs font-black text-purple-700">${p}限</div>
+            <div class="text-[10px] font-mono text-slate-500 mt-0.5">${timeInfo.start}<br>〜${timeInfo.end}</div>
+          </td>
+        `;
+        for (let d = 1; d <= 6; d++) {
+          const cls = state.timetable[`${d}_${p}`];
+          if (cls) {
+            const ccat = state.creditCategories.find(c => c.id === cls.creditCatId);
+            const termLabel = cls.term === 'spring' ? '前期' : (cls.term === 'fall' ? '後期' : '通年');
+            const cr = cls.credits !== undefined ? cls.credits : 2;
+            html += `
+              <td onclick="openClassModal(${d}, ${p})" class="p-1.5 align-top cursor-pointer hover:opacity-85 transition-opacity">
+                <div class="h-full min-h-[76px] rounded-xl p-2 flex flex-col justify-between text-left shadow-2xs" style="background-color: ${cls.color};">
+                  <div>
+                    <div class="flex items-center justify-between gap-1 mb-0.5">
+                      <span class="px-1.5 py-0.2 rounded bg-white/80 text-[9px] font-black text-slate-700">${termLabel}</span>
+                      <span class="text-[9px] font-mono font-black text-slate-700">${cr}単位</span>
+                    </div>
+                    <div class="text-xs font-bold text-slate-800 leading-tight line-clamp-2">${escapeHTML(cls.name)}</div>
+                  </div>
+                  <div class="mt-1 flex items-center justify-between gap-1">
+                    ${ccat ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold text-white truncate" style="background-color: ${ccat.color};">${escapeHTML(ccat.name)}</span>` : '<span></span>'}
+                    ${cls.room ? `<span class="text-[9px] font-medium text-slate-600 truncate">${escapeHTML(cls.room)}</span>` : ''}
+                  </div>
+                </div>
+              </td>
+            `;
+          } else {
+            html += `
+              <td onclick="openClassModal(${d}, ${p})" class="p-1.5 align-middle cursor-pointer hover:bg-slate-50 transition-colors group">
+                <div class="h-full min-h-[76px] rounded-xl border border-dashed border-transparent group-hover:border-slate-300 flex items-center justify-center text-slate-300 group-hover:text-slate-400">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                </div>
+              </td>
+            `;
+          }
+        }
+        html += `</tr>`;
+      }
+      tbody.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function openClassModal(day, period) {
+      const existing = state.timetable[`${day}_${period}`];
+      document.getElementById('class-day').value = day;
+      document.getElementById('class-period').value = period;
+      document.getElementById('class-modal-title').textContent = `${DAY_NAMES[day]}曜 ${period}限の講義`;
+
+      const nameInput = document.getElementById('class-name');
+      const roomInput = document.getElementById('class-room');
+      const termSelect = document.getElementById('class-term');
+      const creditsInput = document.getElementById('class-credits');
+      const creditCatSelect = document.getElementById('class-credit-cat');
+      const delBtn = document.getElementById('btn-delete-class');
+
+      creditCatSelect.innerHTML = state.creditCategories.map(cc =>
+        `<option value="${cc.id}">${escapeHTML(cc.name)}</option>`
+      ).join('');
+
+      if (existing) {
+        nameInput.value = existing.name;
+        roomInput.value = existing.room || '';
+        termSelect.value = existing.term || 'both';
+        creditsInput.value = existing.credits !== undefined ? existing.credits : 2;
+        if (existing.creditCatId && state.creditCategories.some(c => c.id === existing.creditCatId)) {
+          creditCatSelect.value = existing.creditCatId;
+        }
+        state.selectedClassColor = existing.color || CLASS_COLORS[0];
+        delBtn.classList.remove('hidden');
+      } else {
+        nameInput.value = '';
+        roomInput.value = '';
+        termSelect.value = 'both';
+        creditsInput.value = 2;
+        state.selectedClassColor = CLASS_COLORS[(day + period) % CLASS_COLORS.length];
+        delBtn.classList.add('hidden');
+      }
+
+      renderClassColorSwatches();
+      document.getElementById('class-modal').classList.remove('hidden');
+      document.getElementById('class-modal').classList.add('flex');
+    }
+
+    function closeClassModal() {
+      document.getElementById('class-modal').classList.add('hidden');
+      document.getElementById('class-modal').classList.remove('flex');
+    }
+
+    function renderClassColorSwatches() {
+      document.getElementById('class-color-swatches').innerHTML = CLASS_COLORS.map(c => `
+        <button type="button" onclick="state.selectedClassColor='${c}'; renderClassColorSwatches();"
+          class="w-7 h-7 rounded-full border border-slate-300 transition-transform ${state.selectedClassColor === c ? 'ring-2 ring-purple-600 scale-110' : ''}"
+          style="background-color: ${c};"></button>
+      `).join('');
+    }
+
+    function handleClassSubmit(e) {
+      e.preventDefault();
+      const day = document.getElementById('class-day').value;
+      const period = document.getElementById('class-period').value;
+      const name = document.getElementById('class-name').value.trim();
+      const room = document.getElementById('class-room').value.trim();
+      const term = document.getElementById('class-term').value;
+      const credits = parseFloat(document.getElementById('class-credits').value) || 0;
+      const creditCatId = document.getElementById('class-credit-cat').value;
+      if (!name) return;
+
+      state.timetable[`${day}_${period}`] = {
+        name,
+        room,
+        term,
+        credits,
+        creditCatId,
+        color: state.selectedClassColor
+      };
+      saveData();
+      closeClassModal();
+      renderCreditSummary();
+      renderTimetableGrid();
+      showToast('時間割と単位を登録しました');
+    }
+
+    function deleteCurrentClass() {
+      const day = document.getElementById('class-day').value;
+      const period = document.getElementById('class-period').value;
+      delete state.timetable[`${day}_${period}`];
+      saveData();
+      closeClassModal();
+      renderCreditSummary();
+      renderTimetableGrid();
+      showToast('コマを削除しました');
+    }
+
+    function openPeriodTimeModal() {
+      const maxP = getMaxPeriod();
+      document.getElementById('period-time-inputs').innerHTML = state.periodTimes.slice(0, maxP).map(pt => `
+        <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl">
+          <span class="text-xs font-black text-purple-700 w-12">${pt.period}限</span>
+          <input type="time" id="pt-start-${pt.period}" value="${pt.start}" required class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono">
+          <span class="text-slate-400 text-xs">〜</span>
+          <input type="time" id="pt-end-${pt.period}" value="${pt.end}" required class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono">
+        </div>
+      `).join('');
+      document.getElementById('period-time-modal').classList.remove('hidden');
+      document.getElementById('period-time-modal').classList.add('flex');
+    }
+
+    function closePeriodTimeModal() {
+      document.getElementById('period-time-modal').classList.add('hidden');
+      document.getElementById('period-time-modal').classList.remove('flex');
+    }
+
+    function handlePeriodTimeSubmit(e) {
+      e.preventDefault();
+      const maxP = getMaxPeriod();
+      state.periodTimes = state.periodTimes.map(pt => {
+        if (pt.period <= maxP) {
+          return {
+            period: pt.period,
+            start: document.getElementById(`pt-start-${pt.period}`).value,
+            end: document.getElementById(`pt-end-${pt.period}`).value
+          };
+        }
+        return pt;
+      });
+      saveData();
+      closePeriodTimeModal();
+      renderTimetableGrid();
+      showToast('時限の時間を保存しました');
+    }
+
+    function handleIrregularSubmit(e) {
+      e.preventDefault();
+      const date = document.getElementById('irregular-date').value;
+      const dayOfWeek = Number(document.getElementById('irregular-type').value);
+      const memo = document.getElementById('irregular-memo').value.trim();
+      if (!date) return;
+
+      state.irregularDays[date] = { dayOfWeek, memo };
+      saveData();
+      document.getElementById('irregular-memo').value = '';
+      renderIrregularList();
+      showToast('イレギュラー日程を登録しました');
+    }
+
+    function deleteIrregularDay(dateStr) {
+      delete state.irregularDays[dateStr];
+      saveData();
+      renderIrregularList();
+      showToast('イレギュラー日程を削除しました');
+    }
+
+    function renderIrregularList() {
+      const container = document.getElementById('irregular-list');
+      const entries = Object.entries(state.irregularDays).sort((a, b) => a[0].localeCompare(b[0]));
+
+      if (entries.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 col-span-full py-2">登録されているイレギュラー日程はありません</p>`;
+        return;
+      }
+
+      container.innerHTML = entries.map(([dateStr, info]) => {
+        const d = new Date(dateStr + 'T00:00:00');
+        const dateLabel = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 (${DAY_NAMES[d.getDay()]})`;
+        const typeLabel = Number(info.dayOfWeek) === 0 ? '全休（授業なし）' : `${DAY_NAMES[info.dayOfWeek]}曜授業を実施`;
+        return `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+            <div class="min-w-0">
+              <div class="text-xs font-black text-slate-800">${dateLabel}</div>
+              <div class="text-xs font-bold text-amber-700 mt-0.5">${typeLabel}</div>
+              ${info.memo ? `<div class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHTML(info.memo)}</div>` : ''}
+            </div>
+            <button onclick="deleteIrregularDay('${dateStr}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white transition-colors shrink-0">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // 空き時間チェッカー（タブ3）
+    // ==========================================
+    function timeToMinutes(t) {
+      if (!t) return null;
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+      const h = String(Math.floor(mins / 60)).padStart(2, '0');
+      const m = String(mins % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function initFreeTimeDates() {
+      setFreeTimePreset('thisWeek');
+    }
+
+    function setFreeTimePreset(preset) {
+      const today = new Date();
+      let start = new Date(today);
+      let end = new Date(today);
+
+      if (preset === 'thisWeek') {
+        end.setDate(today.getDate() + 6);
+      } else if (preset === 'nextWeek') {
+        const day = today.getDay();
+        const diffToNextMon = day === 0 ? 1 : 8 - day;
+        start.setDate(today.getDate() + diffToNextMon);
+        end = new Date(start);
+        end.setDate(start.getDate() + 6);
+      } else if (preset === 'twoWeeks') {
+        end.setDate(today.getDate() + 13);
+      }
+
+      document.getElementById('ft-start-date').value = formatDateStr(start);
+      document.getElementById('ft-end-date').value = formatDateStr(end);
+      if (state.activeTab === 'freetime') calculateFreeTime();
+    }
+
+    function calculateFreeTime() {
+      const startDateStr = document.getElementById('ft-start-date').value;
+      const endDateStr = document.getElementById('ft-end-date').value;
+      const dayStartMin = timeToMinutes(document.getElementById('ft-day-start').value) ?? 540;
+      const dayEndMin = timeToMinutes(document.getElementById('ft-day-end').value) ?? 1260;
+      const minDuration = Number(document.getElementById('ft-min-duration').value) || 60;
+
+      const listContainer = document.getElementById('ft-results-list');
+      const textarea = document.getElementById('ft-copy-textarea');
+
+      if (!startDateStr || !endDateStr || startDateStr > endDateStr || dayStartMin >= dayEndMin) {
+        listContainer.innerHTML = `<p class="text-xs text-rose-500 font-bold">日付や時間帯を正しく指定してください</p>`;
+        textarea.value = '';
+        return;
+      }
+
+      const start = new Date(startDateStr + 'T00:00:00');
+      const end = new Date(endDateStr + 'T00:00:00');
+      const results = [];
+      let copyLines = ['【空き時間】'];
+
+      let curr = new Date(start);
+      let guard = 0;
+      while (curr <= end && guard < 31) {
+        const dateStr = formatDateStr(curr);
+        const busyIntervals = [];
+
+        const classes = getEffectiveClassesForDate(dateStr);
+        classes.forEach(c => {
+          const s = timeToMinutes(c.startTime);
+          const e = timeToMinutes(c.endTime);
+          if (s !== null && e !== null && e > s) busyIntervals.push({ start: s, end: e });
+        });
+
+        state.items.filter(i => i.date === dateStr && i.type === 'event' && i.startTime).forEach(it => {
+          const s = timeToMinutes(it.startTime);
+          const e = it.endTime ? timeToMinutes(it.endTime) : s + 60;
+          if (s !== null && e > s) busyIntervals.push({ start: s, end: e });
+        });
+
+        busyIntervals.sort((a, b) => a.start - b.start);
+        const merged = [];
+        busyIntervals.forEach(iv => {
+          if (merged.length === 0 || merged[merged.length - 1].end < iv.start) {
+            merged.push({ start: iv.start, end: iv.end });
+          } else {
+            merged[merged.length - 1].end = Math.max(merged[merged.length - 1].end, iv.end);
+          }
+        });
+
+        const freeSlots = [];
+        let cursor = dayStartMin;
+        merged.forEach(b => {
+          if (b.start > cursor) {
+            const slotEnd = Math.min(b.start, dayEndMin);
+            if (slotEnd - cursor >= minDuration) freeSlots.push({ start: cursor, end: slotEnd });
+          }
+          cursor = Math.max(cursor, b.end);
+        });
+        if (dayEndMin > cursor && dayEndMin - cursor >= minDuration) {
+          freeSlots.push({ start: cursor, end: dayEndMin });
+        }
+
+        const shortDate = `${curr.getMonth() + 1}/${curr.getDate()}(${DAY_NAMES[curr.getDay()]})`;
+        results.push({ shortDate, freeSlots, classesCount: classes.length });
+
+        if (freeSlots.length > 0) {
+          copyLines.push(`${shortDate} ${freeSlots.map(s => `${minutesToTime(s.start)}〜${minutesToTime(s.end)}`).join(' / ')}`);
+        }
+
+        curr.setDate(curr.getDate() + 1);
+        guard++;
+      }
+
+      listContainer.innerHTML = results.map(r => `
+        <div class="p-3 rounded-2xl border ${r.freeSlots.length > 0 ? 'bg-white border-emerald-200/80' : 'bg-slate-50 border-slate-200/60 opacity-70'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-black text-slate-800">${r.shortDate}</span>
+            ${r.classesCount > 0 ? `<span class="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 text-[10px] font-bold">授業${r.classesCount}コマ</span>` : ''}
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${r.freeSlots.length > 0
+              ? r.freeSlots.map(s => `<span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-mono font-bold">${minutesToTime(s.start)}〜${minutesToTime(s.end)}</span>`).join('')
+              : `<span class="text-xs text-slate-400 font-bold">空き時間なし</span>`
+            }
+          </div>
+        </div>
+      `).join('');
+
+      textarea.value = copyLines.length > 1 ? copyLines.join('\n') : '条件に合う空き時間がありませんでした';
+    }
+
+    function copyFreeTimeText() {
+      const textarea = document.getElementById('ft-copy-textarea');
+      if (!textarea.value) return;
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('LINE・Discord用にコピーしました！');
+      } catch (e) {
+        showToast('コピーに失敗しました', 'error');
+      }
+    }
+
+    // ==========================================
+    // カテゴリー管理モーダル（予定カテゴリー＆単位区分）
+    // ==========================================
+    function openCategoryModal() {
+      resetCategoryForm();
+      renderModalCategoryList();
+      const modal = document.getElementById('category-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCategoryModal() {
+      document.getElementById('category-modal').classList.add('hidden');
+      document.getElementById('category-modal').classList.remove('flex');
+    }
+
+    function renderCatColorSwatches() {
+      document.getElementById('cat-color-swatches').innerHTML = PRESET_COLORS.map(c => `
+        <button type="button" onclick="selectCatColor('${c}')"
+          class="w-6 h-6 rounded-full transition-transform ${state.selectedCatColor === c ? 'ring-2 ring-slate-800 scale-110' : ''}"
+          style="background-color: ${c};"></button>
+      `).join('');
+      document.getElementById('cat-custom-color').value = state.selectedCatColor;
+      document.getElementById('cat-color-hex').textContent = state.selectedCatColor;
+    }
+
+    function selectCatColor(c) {
+      state.selectedCatColor = c;
+      renderCatColorSwatches();
+    }
+
+    function resetCategoryForm() {
+      document.getElementById('cat-form-title').textContent = '新しいカテゴリーを作成';
+      document.getElementById('cat-edit-id').value = '';
+      document.getElementById('cat-name').value = '';
+      document.getElementById('btn-cat-submit').textContent = 'カテゴリーを追加する';
+      document.getElementById('btn-cancel-cat-edit').classList.add('hidden');
+      state.selectedCatColor = PRESET_COLORS[0];
+      renderCatColorSwatches();
+    }
+
+    function editCategory(catId) {
+      const cat = state.categories.find(c => c.id === catId);
+      if (!cat) return;
+      document.getElementById('cat-form-title').textContent = 'カテゴリーを編集';
+      document.getElementById('cat-edit-id').value = cat.id;
+      document.getElementById('cat-name').value = cat.name;
+      document.getElementById('btn-cat-submit').textContent = '変更を保存する';
+      document.getElementById('btn-cancel-cat-edit').classList.remove('hidden');
+      state.selectedCatColor = cat.color;
+      renderCatColorSwatches();
+    }
+
+    function handleCategorySubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('cat-edit-id').value;
+      const name = document.getElementById('cat-name').value.trim();
+      if (!name) return;
+
+      if (editId) {
+        const idx = state.categories.findIndex(c => c.id === editId);
+        if (idx !== -1) state.categories[idx] = { id: editId, name, color: state.selectedCatColor };
+        showToast('カテゴリーを更新しました');
+      } else {
+        state.categories.push({ id: 'cat-' + Date.now(), name, color: state.selectedCatColor });
+        showToast(`「${name}」を追加しました`);
+      }
+
+      saveData();
+      resetCategoryForm();
+      renderModalCategoryList();
+      renderAll();
+    }
+
+    function deleteCategory(catId) {
+      if (state.categories.length <= 1) {
+        showToast('最低1つのカテゴリーが必要です', 'error');
+        return;
+      }
+      state.categories = state.categories.filter(c => c.id !== catId);
+      const fallbackId = state.categories[0].id;
+      state.items.forEach(it => { if (it.categoryId === catId) it.categoryId = fallbackId; });
+      saveData();
+      renderModalCategoryList();
+      renderAll();
+      showToast('カテゴリーを削除しました');
+    }
+
+    function renderModalCategoryList() {
+      document.getElementById('modal-category-list').innerHTML = state.categories.map(cat => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${cat.color};"></span>
+            <span class="text-xs font-bold text-slate-800 truncate">${escapeHTML(cat.name)}</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="editCategory('${cat.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-pink-600">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            ${state.categories.length > 1 ? `
+              <button onclick="deleteCategory('${cat.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-rose-600">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // 単位区分モーダル制御
+    function openCreditCatModal() {
+      resetCreditCatForm();
+      renderModalCreditCatList();
+      const modal = document.getElementById('credit-cat-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCreditCatModal() {
+      document.getElementById('credit-cat-modal').classList.add('hidden');
+      document.getElementById('credit-cat-modal').classList.remove('flex');
+    }
+
+    function renderCreditCatColorSwatches() {
+      document.getElementById('ccat-color-swatches').innerHTML = PRESET_COLORS.map(c => `
+        <button type="button" onclick="selectCreditCatColor('${c}')"
+          class="w-6 h-6 rounded-full transition-transform ${state.selectedCreditCatColor === c ? 'ring-2 ring-slate-800 scale-110' : ''}"
+          style="background-color: ${c};"></button>
+      `).join('');
+      document.getElementById('ccat-custom-color').value = state.selectedCreditCatColor;
+      document.getElementById('ccat-color-hex').textContent = state.selectedCreditCatColor;
+    }
+
+    function selectCreditCatColor(c) {
+      state.selectedCreditCatColor = c;
+      renderCreditCatColorSwatches();
+    }
+
+    function resetCreditCatForm() {
+      document.getElementById('ccat-form-title').textContent = '新しい単位区分を作成';
+      document.getElementById('ccat-edit-id').value = '';
+      document.getElementById('ccat-name').value = '';
+      document.getElementById('ccat-target').value = '';
+      document.getElementById('btn-ccat-submit').textContent = '単位区分を追加する';
+      document.getElementById('btn-cancel-ccat-edit').classList.add('hidden');
+      state.selectedCreditCatColor = PRESET_COLORS[5];
+      renderCreditCatColorSwatches();
+    }
+
+    function editCreditCategory(ccatId) {
+      const cc = state.creditCategories.find(c => c.id === ccatId);
+      if (!cc) return;
+      document.getElementById('ccat-form-title').textContent = '単位区分を編集';
+      document.getElementById('ccat-edit-id').value = cc.id;
+      document.getElementById('ccat-name').value = cc.name;
+      document.getElementById('ccat-target').value = cc.target || '';
+      document.getElementById('btn-ccat-submit').textContent = '変更を保存する';
+      document.getElementById('btn-cancel-ccat-edit').classList.remove('hidden');
+      state.selectedCreditCatColor = cc.color;
+      renderCreditCatColorSwatches();
+    }
+
+    function handleCreditCatSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('ccat-edit-id').value;
+      const name = document.getElementById('ccat-name').value.trim();
+      const targetVal = document.getElementById('ccat-target').value;
+      const target = targetVal ? Number(targetVal) : 0;
+      if (!name) return;
+
+      if (editId) {
+        const idx = state.creditCategories.findIndex(c => c.id === editId);
+        if (idx !== -1) state.creditCategories[idx] = { id: editId, name, color: state.selectedCreditCatColor, target };
+        showToast('単位区分を更新しました');
+      } else {
+        state.creditCategories.push({ id: 'ccat-' + Date.now(), name, color: state.selectedCreditCatColor, target });
+        showToast(`単位区分「${name}」を追加しました`);
+      }
+
+      saveData();
+      resetCreditCatForm();
+      renderModalCreditCatList();
+      renderAll();
+    }
+
+    function deleteCreditCategory(ccatId) {
+      if (state.creditCategories.length <= 1) {
+        showToast('最低1つの単位区分が必要です', 'error');
+        return;
+      }
+      state.creditCategories = state.creditCategories.filter(c => c.id !== ccatId);
+      const fallbackId = state.creditCategories[0].id;
+      Object.values(state.timetable).forEach(cls => {
+        if (cls.creditCatId === ccatId) cls.creditCatId = fallbackId;
+      });
+      saveData();
+      renderModalCreditCatList();
+      renderAll();
+      showToast('単位区分を削除しました');
+    }
+
+    function renderModalCreditCatList() {
+      document.getElementById('modal-credit-cat-list').innerHTML = state.creditCategories.map(cc => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/70">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${cc.color};"></span>
+            <span class="text-xs font-bold text-slate-800 truncate">${escapeHTML(cc.name)}</span>
+            ${cc.target > 0 ? `<span class="text-[10px] font-mono text-slate-500 bg-white px-1.5 py-0.5 rounded border border-slate-200">目標:${cc.target}単位</span>` : ''}
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="editCreditCategory('${cc.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-indigo-600">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            ${state.creditCategories.length > 1 ? `
+              <button onclick="deleteCreditCategory('${cc.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-rose-600">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // ユーティリティ
+    // ==========================================
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `${type === 'error' ? 'bg-rose-600' : 'bg-slate-800'} text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 animate-pop-in`;
+      el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4"></i><span>${escapeHTML(msg)}</span>`;
+      container.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s';
+        setTimeout(() => el.remove(), 200);
+      }, 2400);
+    }
+
+    ['item-modal', 'class-modal', 'period-time-modal', 'stamp-modal', 'category-modal', 'credit-cat-modal'].forEach(id => {
+      document.getElementById(id).addEventListener('click', () => {
+        document.getElementById(id).classList.add('hidden');
+        document.getElementById(id).classList.remove('flex');
+      });
+    });
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
